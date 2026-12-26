@@ -9,7 +9,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Google OAuth login
 - Real-time note editing with search
 - Responsive design
-- Secure JWT authentication
+- Sessions that scripts on the page cannot read
 
 ## Tech Stack
 
@@ -22,7 +22,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 
 ## Prerequisites
 
-- Node.js 18 or higher
+- Node.js 20.19 or higher
 - Running backend server (see backend README)
 
 ## Installation
@@ -46,6 +46,7 @@ This frontend requires the JotLoom backend to be running. Check the backend fold
 cd ../Jotloom-backend
 npm install
 # Configure .env file
+npm run migration:run
 npm run start:dev
 ```
 
@@ -75,9 +76,11 @@ Or configure it in your hosting platform's environment settings.
 
 ```
 composables/
-  ├── useApi.ts         # API client
-  ├── useAuthApi.ts     # Auth methods
-  └── useNotesApi.ts    # Notes CRUD
+  ├── useAuthApi.ts     # Signing in and out
+  ├── useDictation.ts   # Speech to text
+  └── useNotesApi.ts    # Notes
+lib/
+  └── api-client.ts     # Requests and session renewal
 pages/
   ├── index.vue         # Landing page
   ├── auth/             # Login/signup
@@ -92,6 +95,7 @@ components/
 
 ```bash
 npm run dev      # Development server
+npm test         # Unit tests
 npm run build    # Production build
 npm run preview  # Preview production build
 npm run generate # Generate static site
@@ -99,12 +103,12 @@ npm run generate # Generate static site
 
 ## Authentication Flow
 
-1. User signs up or logs in (email or Google)
-2. Backend returns JWT token
-3. Token stored in localStorage
-4. Token sent with all API requests
+1. Signing in returns a short-lived access token, which stays in memory.
+2. The session itself is an `HttpOnly` cookie, so no script can read it.
+3. When the access token runs out, the app renews it once and repeats the request.
+4. Losing the connection does not log anyone out.
 
-Protected routes use the auth middleware to verify tokens.
+The app and the API have to share a parent domain in production, or browsers will not send the cookie.
 
 ## Contributing
 

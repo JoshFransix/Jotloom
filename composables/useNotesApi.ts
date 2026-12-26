@@ -1,39 +1,27 @@
+export interface Note {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const useNotesApi = () => {
-  const { apiRequest } = useApi();
-
-  const getAllNotes = async () => {
-    return await apiRequest('/notes');
-  };
-
-  const getNote = async (id: string) => {
-    return await apiRequest(`/notes/${id}`);
-  };
-
-  const createNote = async (title: string, content: string) => {
-    return await apiRequest('/notes', {
-      method: 'POST',
-      body: { title, content },
-    });
-  };
-
-  const updateNote = async (id: string, title: string, content: string) => {
-    return await apiRequest(`/notes/${id}`, {
-      method: 'PATCH',
-      body: { title, content },
-    });
-  };
-
-  const deleteNote = async (id: string) => {
-    return await apiRequest(`/notes/${id}`, {
-      method: 'DELETE',
-    });
-  };
+  const { $api } = useNuxtApp();
 
   return {
-    getAllNotes,
-    getNote,
-    createNote,
-    updateNote,
-    deleteNote,
+    getAllNotes: () => $api.request<Note[]>("/notes"),
+    createNote: (title: string, content: string) =>
+      $api.request<Note>("/notes", {
+        method: "POST",
+        body: { title, content },
+      }),
+    updateNote: (id: string, title: string, content: string) =>
+      $api.request<Note>(`/notes/${id}`, {
+        method: "PATCH",
+        body: { title, content },
+      }),
+    deleteNote: (id: string) =>
+      $api.request<null>(`/notes/${id}`, { method: "DELETE" }),
   };
 };

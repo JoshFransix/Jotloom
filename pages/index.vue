@@ -351,7 +351,6 @@ const sendEmail = async (e) => {
     email.value = null;
     message.value = null;
   } catch (error) {
-    console.log({ error });
     isLoading.value = false;
     alertText.value = error.message;
     alertColor.value = "red";

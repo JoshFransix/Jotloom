@@ -8,6 +8,7 @@
             v-if="!signUp"
           >
             <AuthLogin
+              :has-google="hasGoogle"
               @toSignup="toSignUp"
               @login="processLogin"
               @google-login="googleLogin"
@@ -20,6 +21,7 @@
             v-if="signUp"
           >
             <AuthSignUp
+              :has-google="hasGoogle"
               @toLogin="toLogin"
               @signUp="processSignUp"
               @google-signup="googleLogin"
@@ -75,7 +77,12 @@
 </template>
 <script setup lang="ts">
 const authStore = useAuth();
-const { loginWithGoogle, login, signUp: signUpApi } = useAuthApi();
+const {
+  loginWithGoogle,
+  login,
+  signUp: signUpApi,
+  getProviders,
+} = useAuthApi();
 
 const alertText = ref("");
 const alertColor = ref("");
@@ -88,25 +95,28 @@ definePageMeta({
 });
 
 const signUp = ref(false);
+const hasGoogle = ref(false);
+
+const problems: Record<string, string> = {
+  google_failed: "Google sign-in did not finish. Please try again.",
+  email_taken:
+    "You already have an account with this email. Log in with your password.",
+};
+
+onMounted(async () => {
+  try {
+    hasGoogle.value = (await getProviders()).google;
+  } catch {
+    hasGoogle.value = false;
+  }
+});
 
 onBeforeMount(() => {
-  // Check for Google OAuth callback
-  if (route.query.token) {
-    const token = route.query.token as string;
-    const userStr = route.query.user as string;
-
-    if (token && userStr) {
-      authStore.setAuth(JSON.parse(decodeURIComponent(userStr)), token);
-
-      alertText.value = "Login successful";
-      alertColor.value = "green";
-      snackbar.value = true;
-
-      setTimeout(() => {
-        router.push("/dashboard");
-      }, 500);
-      return;
-    }
+  const problem = problems[route.query.error as string];
+  if (problem) {
+    alertText.value = problem;
+    alertColor.value = "red";
+    snackbar.value = true;
   }
 
   if ("login" in route.query || "signin" in route.query) {

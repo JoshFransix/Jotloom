@@ -96,7 +96,7 @@
           >Login?</span
         >
       </h2>
-      <div class="tw-mt-8">
+      <div v-if="hasGoogle" class="tw-mt-8">
         <v-btn
           @click="$emit('google-signup')"
           rounded
@@ -126,6 +126,7 @@ const valid = useState("valid", () => false);
 const keepMeLoggedIn = useState("keepMeLoggedIn", () => false);
 const showPassword = useState("showPassword", () => false);
 
+defineProps({ hasGoogle: Boolean });
 const emit = defineEmits(["signUp", "toLogin", "google-signup"]);
 
 const processSignUp = () => {
@@ -143,11 +144,6 @@ const nameRules = [
 
     return "Full name is required.";
   },
-  (value) => {
-    if (value?.length >= 5) return true;
-
-    return "Full name must be greater than 5 characters.";
-  },
 ];
 
 const passwordRules = [
@@ -156,8 +152,8 @@ const passwordRules = [
     return "Password is required.";
   },
   (value) => {
-    if (value?.length >= 6) return true;
-    return "Password should be at least 6 characters.";
+    if (value?.length >= 8) return true;
+    return "Password should be at least 8 characters.";
   },
 ];
 

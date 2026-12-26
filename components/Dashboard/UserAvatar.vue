@@ -30,11 +30,6 @@
 <script setup>
 const authStore = useAuth()
 
-// Load auth from storage if not already loaded
-if (process.client && !authStore.token) {
-    authStore.loadAuthFromStorage()
-}
-
 const user = computed(() => authStore.getUser)
 const fullName = computed(() => user.value?.full_name || 'User')
 const email = computed(() => user.value?.email || '')

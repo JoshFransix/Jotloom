@@ -29,26 +29,7 @@
 <script setup>
 import Logout from '~/components/Logout.vue'
 
-const drawer = ref(true)
-const emit = defineEmits(['drawer', 'add-new', 'logout'])
-
-const props = defineProps({
-    showSideNav: {
-        type: Boolean,
-        default: true,
-    },
-})
-
-const { showSideNav } = props
-
-watch(showSideNav, (bool, showSideNav) => {
-    console.log(showSideNav)
-    drawer.value = bool
-})
-
-// watch(drawer, (d, drawerValue) => {
-//     emit('drawer', drawer.value)
-// })
+const emit = defineEmits(['add-new', 'logout'])
 
 const authStore = useAuth()
 

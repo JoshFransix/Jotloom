@@ -132,9 +132,17 @@
               ></v-text-field>
               <v-textarea
                 persistent-hint
-                hint="click on the mic icon to start/stop speaking"
+                :hint="
+                  canDictate
+                    ? 'Click the microphone to start or stop speaking'
+                    : ''
+                "
                 :append-inner-icon="
-                  isRecording ? 'mdi-stop-circle' : 'mdi-microphone'
+                  !canDictate
+                    ? undefined
+                    : isRecording
+                      ? 'mdi-stop-circle'
+                      : 'mdi-microphone'
                 "
                 @click:append-inner="toggleRecord"
                 rows="8"
@@ -190,9 +198,17 @@
                 ></v-text-field>
                 <v-textarea
                   persistent-hint
-                  hint="click on the mic icon to start/stop speaking"
+                  :hint="
+                    canDictate
+                      ? 'Click the microphone to start or stop speaking'
+                      : ''
+                  "
                   :append-inner-icon="
-                    isRecording ? 'mdi-stop-circle' : 'mdi-microphone'
+                    !canDictate
+                      ? undefined
+                      : isRecording
+                        ? 'mdi-stop-circle'
+                        : 'mdi-microphone'
                   "
                   @click:append-inner="toggleRecord"
                   rows="8"
@@ -291,9 +307,6 @@ definePageMeta({
   middleware: ["auth"],
 });
 
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const sr = new Recognition();
-
 const authStore = useAuth();
 const {
   getAllNotes: fetchNotes,
@@ -302,18 +315,12 @@ const {
   deleteNote: deleteNoteApi,
 } = useNotesApi();
 
-// Load auth from storage if not already loaded
-if (process.client && !authStore.token) {
-  authStore.loadAuthFromStorage();
-}
-
 const user = computed(() => authStore.getUser);
 const fullName = computed(() => user.value?.full_name || "User");
 
 const sideNavOpened = ref(false);
 
 const search = ref("");
-const isRecording = ref(false);
 const fetchActive = ref(true);
 const snackbar = ref(false);
 const alertText = ref("");
@@ -322,7 +329,7 @@ const addNewDialog = ref(false);
 const editNoteDialog = ref(false);
 const deleteNoteDialog = ref(false);
 const mainNotes = ref([]);
-let updatedNote = ref({});
+const updatedNote = ref({});
 
 const loader = ref({
   save: false,
@@ -348,10 +355,8 @@ const getAllNotes = async () => {
   try {
     const data = await fetchNotes();
     mainNotes.value = data;
-    console.log("mainNotes", mainNotes.value);
     fetchActive.value = false;
-  } catch (error) {
-    console.log(error);
+  } catch {
     fetchActive.value = false;
     alertText.value = "Failed to fetch notes";
     alertColor.value = "red";
@@ -367,7 +372,7 @@ const saveNewNote = async () => {
     alertText.value = "Note content should not be empty";
     snackbar.value = true;
   } else {
-    sr.stop();
+    stopDictation();
     try {
       loader.value.save = true;
       await createNote(newNote.value.title, newNote.value.content);
@@ -378,9 +383,8 @@ const saveNewNote = async () => {
       loader.value.save = false;
       addNewDialog.value = false;
       getAllNotes();
-    } catch (error) {
+    } catch {
       loader.value.save = false;
-      console.log(error);
       alertText.value = "Failed to save note";
       alertColor.value = "red";
       snackbar.value = true;
@@ -389,25 +393,28 @@ const saveNewNote = async () => {
 };
 
 const editNote = (note) => {
-  updatedNote = note;
+  updatedNote.value = { ...note };
   editNoteDialog.value = true;
 };
 
 const openDelete = (note) => {
-  updatedNote = note;
+  updatedNote.value = { ...note };
   deleteNoteDialog.value = true;
 };
 
 const updateNote = async () => {
-  sr.stop();
+  stopDictation();
   try {
     loader.value.edit = true;
-    await updateNoteApi(updatedNote.id, updatedNote.title, updatedNote.content);
+    await updateNoteApi(
+      updatedNote.value.id,
+      updatedNote.value.title,
+      updatedNote.value.content,
+    );
     loader.value.edit = false;
     editNoteDialog.value = false;
     getAllNotes();
-  } catch (error) {
-    console.log(error);
+  } catch {
     loader.value.edit = false;
     alertText.value = "Failed to update note";
     alertColor.value = "red";
@@ -418,12 +425,11 @@ const updateNote = async () => {
 const deleteNote = async () => {
   try {
     loader.value.delete = true;
-    await deleteNoteApi(updatedNote.id);
+    await deleteNoteApi(updatedNote.value.id);
     loader.value.delete = false;
     deleteNoteDialog.value = false;
     getAllNotes();
-  } catch (error) {
-    console.log(error);
+  } catch {
     loader.value.delete = false;
     alertText.value = "Failed to delete note";
     alertColor.value = "red";
@@ -442,36 +448,13 @@ const filteredNotes = computed(() => {
   });
 });
 
-const startRecording = () => {
-  sr.continuous = true;
-  sr.interimResults = true;
-
-  sr.onstart = () => {
-    console.log("SR started");
-    isRecording.value = true;
-  };
-
-  sr.onend = () => {
-    console.log("SR stopped");
-    isRecording.value = false;
-  };
-
-  sr.onresult = (evt) => {
-    const words = Array.from(evt.results)
-      .map((item) => item[0])
-      .map((item) => item.transcript)
-      .join("");
-
-    if (editNoteDialog.value == true) {
-      updatedNote.content = words;
-    } else {
-      newNote.value.content = words;
-    }
-  };
-};
-
-const toggleRecord = () => {
-  startRecording();
-  isRecording.value ? sr.stop() : sr.start();
-};
+const {
+  isSupported: canDictate,
+  isRecording,
+  stop: stopDictation,
+  toggle: toggleRecord,
+} = useDictation((text) => {
+  const note = editNoteDialog.value ? updatedNote : newNote;
+  note.value.content = text;
+});
 </script>

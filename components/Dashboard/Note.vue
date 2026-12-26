@@ -50,16 +50,14 @@
 </template>
 
 <script setup>
-const props = defineProps({
+defineProps({
   note: {
     type: Object,
-    default: {},
+    default: () => ({}),
   },
 });
 
 const emit = defineEmits(["edit", "delete"]);
-
-const { note } = props;
 </script>
 <style lang="scss" scoped>
 .card {
