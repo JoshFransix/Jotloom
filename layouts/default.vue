@@ -3,6 +3,7 @@
         <div>
             <slot />
         </div>
+        <AppUpdate />
     </v-app>
 </template>
 <script setup>

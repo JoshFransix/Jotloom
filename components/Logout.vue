@@ -9,6 +9,7 @@
                 </h1>
                 <div class="tw-text-center tw-mt-4">
                     <h3 class="tw-text-sm">Are you sure you want to logout?</h3>
+                    <p class="tw-text-xs tw-mt-3 tw-text-slate-300">Your notes stay on this device for when you log back in.</p>
                     <div class="tw-mt-8">
                         <v-btn rounded class="mr-3" color="primaryLight" @click="$emit('close-dialog')"
                             depressed>Cancel</v-btn>
@@ -54,7 +55,9 @@ async function logout() {
         }, 500)
     } catch (error) {
         loadLogout.value = false
-        alertText.value = error.message
+        alertText.value = navigator.onLine
+            ? error.message
+            : "Connect to the internet to log out"
         alertColor.value = 'red'
         snackbar.value = true
     }

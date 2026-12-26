@@ -11,7 +11,7 @@
         class="tw-transition-all tw-fixed tw-top-0 tw-left-0 tw-h-full tw-z-50 md:tw-w-full"
       >
         <side-nav
-          @add-new="addNewDialog = true"
+          @add-new="addNote"
           @logout="logoutActive(true)"
           class="tw-w-[200px] tw-h-full tw-bg-brand-primary-light tw-transition-all tw-shadow-xl sm:tw-w-[270px]"
           :class="
@@ -83,12 +83,16 @@
             >
           </h1>
           <h3 class="tw-opacity-50 tw-text-sm tw-mt-2">
-            All your notes are here, in one place
+            {{
+              isOnline
+                ? "All your notes are here, in one place"
+                : "You are offline. Your notes keep saving on this device."
+            }}
           </h3>
         </div>
 
         <!-- Notes -->
-        <div v-if="fetchActive">
+        <div v-if="isLoading">
           <div class="tw-mt-8 tw-grid grid-set tw-gap-4">
             <v-skeleton-loader
               v-for="n in 8"
@@ -108,131 +112,13 @@
           />
         </div>
 
-        <!-- Add new note dialog -->
-        <v-dialog
-          persistent
-          v-model="addNewDialog"
-          max-width="500px"
-          scrollable
-        >
-          <div
-            class="tw-rounded-xl tw-text-white tw-w-full tw-bg-slate-700 tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm"
-          >
-            <h1
-              class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm"
-            >
-              Add new note
-            </h1>
-            <div class="tw-text-center tw-mt-4">
-              <v-text-field
-                type="text"
-                outlined
-                label="Title"
-                v-model="newNote.title"
-              ></v-text-field>
-              <v-textarea
-                persistent-hint
-                :hint="
-                  canDictate
-                    ? 'Click the microphone to start or stop speaking'
-                    : ''
-                "
-                :append-inner-icon="
-                  !canDictate
-                    ? undefined
-                    : isRecording
-                      ? 'mdi-stop-circle'
-                      : 'mdi-microphone'
-                "
-                @click:append-inner="toggleRecord"
-                rows="8"
-                outlined
-                label="Note"
-                v-model="newNote.content"
-              >
-              </v-textarea>
-              <div class="tw-mt-4">
-                <v-btn
-                  rounded
-                  class="mr-3"
-                  color="primaryLight"
-                  @click="addNewDialog = false"
-                  depressed
-                  >Close</v-btn
-                >
-                <v-btn
-                  :loading="loader.save"
-                  @click="saveNewNote"
-                  rounded
-                  color="primary"
-                  depressed
-                  >Submit</v-btn
-                >
-              </div>
-            </div>
-          </div>
-        </v-dialog>
-
-        <!-- Edit note dialog -->
-        <v-dialog
-          persistent
-          v-model="editNoteDialog"
-          max-width="500px"
-          scrollable
-        >
-          <div
-            class="tw-rounded-xl tw-text-white tw-w-full tw-bg-slate-700 tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm"
-          >
-            <h1
-              class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm"
-            >
-              Edit Note
-            </h1>
-            <div class="tw-text-center tw-mt-4">
-              <v-form>
-                <v-text-field
-                  type="text"
-                  outlined
-                  label="Title"
-                  v-model="updatedNote.title"
-                ></v-text-field>
-                <v-textarea
-                  persistent-hint
-                  :hint="
-                    canDictate
-                      ? 'Click the microphone to start or stop speaking'
-                      : ''
-                  "
-                  :append-inner-icon="
-                    !canDictate
-                      ? undefined
-                      : isRecording
-                        ? 'mdi-stop-circle'
-                        : 'mdi-microphone'
-                  "
-                  @click:append-inner="toggleRecord"
-                  rows="8"
-                  outlined
-                  label="Note"
-                  v-model="updatedNote.content"
-                >
-                </v-textarea>
-                <div class="tw-mt-4">
-                  <!-- <v-btn rounded class="mr-3" color="primaryLight" @click="editNoteDialog = false"
-                                depressed>Close</v-btn> -->
-                  <v-btn
-                    :loading="loader.edit"
-                    @click="updateNote"
-                    rounded
-                    color="primary"
-                    depressed
-                    >Save</v-btn
-                  >
-                </div>
-              </v-form>
-            </div>
-          </div>
-        </v-dialog>
+        <NoteEditor
+          v-if="editing"
+          :key="editing.id"
+          :note-id="editing.id"
+          :is-new="editing.isNew"
+          @close="editing = null"
+        />
 
         <!-- Delete note dialog -->
         <v-dialog
@@ -263,7 +149,7 @@
                   >Go back</v-btn
                 >
                 <v-btn
-                  :loading="loader.delete"
+                  :loading="isDeleting"
                   @click="deleteNote"
                   rounded
                   color="primary"
@@ -299,6 +185,7 @@
 </template>
 <script setup>
 import Notes from "~/components/Dashboard/Notes.vue";
+import NoteEditor from "~/components/Dashboard/NoteEditor.vue";
 import SideNav from "~/components/Nav/SideNav.vue";
 import Logout from "~/components/Logout.vue";
 import UserAvatar from "~/components/Dashboard/UserAvatar.vue";
@@ -308,12 +195,8 @@ definePageMeta({
 });
 
 const authStore = useAuth();
-const {
-  getAllNotes: fetchNotes,
-  createNote,
-  updateNote: updateNoteApi,
-  deleteNote: deleteNoteApi,
-} = useNotesApi();
+const { notes, isLoading, hasFailed, removeNote } = useNotes();
+const isOnline = useOnline();
 
 const user = computed(() => authStore.getUser);
 const fullName = computed(() => user.value?.full_name || "User");
@@ -321,140 +204,63 @@ const fullName = computed(() => user.value?.full_name || "User");
 const sideNavOpened = ref(false);
 
 const search = ref("");
-const fetchActive = ref(true);
 const snackbar = ref(false);
 const alertText = ref("");
 const alertColor = ref("info");
-const addNewDialog = ref(false);
-const editNoteDialog = ref(false);
+const editing = ref(null);
 const deleteNoteDialog = ref(false);
-const mainNotes = ref([]);
-const updatedNote = ref({});
-
-const loader = ref({
-  save: false,
-  edit: false,
-  delete: false,
-});
-
-const newNote = ref({
-  title: "",
-  content: "",
-});
+const noteToDelete = ref(null);
+const isDeleting = ref(false);
 
 const logoutActive = (value) => {
   authStore.SET_LOGOUT(value);
 };
 
-onBeforeMount(async () => {
-  await getAllNotes();
-});
-
-const getAllNotes = async () => {
-  fetchActive.value = true;
-  try {
-    const data = await fetchNotes();
-    mainNotes.value = data;
-    fetchActive.value = false;
-  } catch {
-    fetchActive.value = false;
-    alertText.value = "Failed to fetch notes";
-    alertColor.value = "red";
-    snackbar.value = true;
-  }
+const showError = (text) => {
+  alertText.value = text;
+  alertColor.value = "red";
+  snackbar.value = true;
 };
 
-const saveNewNote = async () => {
-  if (newNote.value.title === "") {
-    alertText.value = "Title should not be empty";
-    snackbar.value = true;
-  } else if (newNote.value.content === "") {
-    alertText.value = "Note content should not be empty";
-    snackbar.value = true;
-  } else {
-    stopDictation();
-    try {
-      loader.value.save = true;
-      await createNote(newNote.value.title, newNote.value.content);
-      newNote.value = {
-        title: "",
-        content: "",
-      };
-      loader.value.save = false;
-      addNewDialog.value = false;
-      getAllNotes();
-    } catch {
-      loader.value.save = false;
-      alertText.value = "Failed to save note";
-      alertColor.value = "red";
-      snackbar.value = true;
-    }
-  }
+watch(hasFailed, () =>
+  showError("Your notes could not be read from this device"),
+);
+
+const addNote = () => {
+  // Asks the browser not to clear the notes when the device runs low on space.
+  void navigator.storage?.persist?.();
+  sideNavOpened.value = false;
+  editing.value = { id: crypto.randomUUID(), isNew: true };
 };
 
 const editNote = (note) => {
-  updatedNote.value = { ...note };
-  editNoteDialog.value = true;
+  editing.value = { id: note.id, isNew: false };
 };
 
 const openDelete = (note) => {
-  updatedNote.value = { ...note };
+  noteToDelete.value = note;
   deleteNoteDialog.value = true;
 };
 
-const updateNote = async () => {
-  stopDictation();
-  try {
-    loader.value.edit = true;
-    await updateNoteApi(
-      updatedNote.value.id,
-      updatedNote.value.title,
-      updatedNote.value.content,
-    );
-    loader.value.edit = false;
-    editNoteDialog.value = false;
-    getAllNotes();
-  } catch {
-    loader.value.edit = false;
-    alertText.value = "Failed to update note";
-    alertColor.value = "red";
-    snackbar.value = true;
-  }
-};
-
 const deleteNote = async () => {
+  isDeleting.value = true;
   try {
-    loader.value.delete = true;
-    await deleteNoteApi(updatedNote.value.id);
-    loader.value.delete = false;
+    await removeNote(noteToDelete.value.id);
     deleteNoteDialog.value = false;
-    getAllNotes();
   } catch {
-    loader.value.delete = false;
-    alertText.value = "Failed to delete note";
-    alertColor.value = "red";
-    snackbar.value = true;
+    showError("Failed to delete note");
+  } finally {
+    isDeleting.value = false;
   }
 };
 
 const filteredNotes = computed(() => {
-  if (!mainNotes.value || !search?.value) return mainNotes.value;
-  return mainNotes.value.filter((item) => {
-    const s = search.value.toLowerCase();
-    const t = item.title.toLowerCase();
-    const c = item.content.toLowerCase();
-    const d = new Date(item.createdAt).toDateString().toString();
-    return t.includes(s) || c.includes(s) || d.includes(s);
-  });
-});
-
-const {
-  isSupported: canDictate,
-  isRecording,
-  stop: stopDictation,
-  toggle: toggleRecord,
-} = useDictation((text) => {
-  const note = editNoteDialog.value ? updatedNote : newNote;
-  note.value.content = text;
+  const wanted = search.value?.trim().toLowerCase();
+  if (!wanted) return notes.value;
+  return notes.value.filter(({ title, content, createdAt }) =>
+    [title, content, new Date(createdAt).toDateString()].some((text) =>
+      text.toLowerCase().includes(wanted),
+    ),
+  );
 });
 </script>

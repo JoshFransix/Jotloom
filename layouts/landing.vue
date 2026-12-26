@@ -1,6 +1,7 @@
 <template>
     <v-app class="body">
         <slot />
+        <AppUpdate />
     </v-app>
 </template>
 <style lang="scss">

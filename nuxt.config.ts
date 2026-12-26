@@ -4,17 +4,17 @@
 
 export default defineNuxtConfig({
   ssr: false,
-  
+
   nitro: {
-    preset: 'static',
+    preset: "static",
   },
-  
+
   runtimeConfig: {
     public: {
-      apiUrl: process.env.NUXT_PUBLIC_API_URL || 'http://localhost:3000',
+      apiUrl: process.env.NUXT_PUBLIC_API_URL || "http://localhost:3000",
     },
   },
-  
+
   app: {
     head: {
       title: "JotLoom - Your Creative Hub",
@@ -30,7 +30,11 @@ export default defineNuxtConfig({
           content: "Your Creative Hub",
         },
       ],
-      link: [{ rel: "icon", type: "image/png", href: "/favicon.ico" }],
+      link: [
+        { rel: "icon", type: "image/png", href: "/favicon.ico" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "apple-touch-icon", href: "/icon-192.png" },
+      ],
     },
     pageTransition: {
       name: "page",
@@ -67,7 +71,42 @@ export default defineNuxtConfig({
 
     "@nuxtjs/google-fonts",
     "@pinia/nuxt",
+    "@vite-pwa/nuxt",
   ],
+
+  pwa: {
+    registerType: "prompt",
+    manifest: {
+      name: "JotLoom",
+      short_name: "JotLoom",
+      description: "Write and organize your thoughts",
+      start_url: "/dashboard",
+      display: "standalone",
+      background_color: "#0F172A",
+      theme_color: "#0F172A",
+      icons: [
+        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        {
+          src: "/icon-maskable.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ],
+    },
+    workbox: {
+      globPatterns: [
+        "index.html",
+        "favicon.ico",
+        "_nuxt/**/*.{js,css,webp}",
+        "_nuxt/**/*{latin*,materialdesignicons*}.woff2",
+      ],
+      navigateFallback: "/",
+      // The icon font is requested with ?v=, which would miss the stored copy.
+      ignoreURLParametersMatching: [/^v$/, /^utm_/, /^fbclid$/],
+    },
+  },
 
   plugins: [{ src: "@/plugins/aos", ssr: false, mode: "client" }],
 
@@ -102,7 +141,7 @@ export default defineNuxtConfig({
     css: {
       preprocessorOptions: {
         scss: {
-          silenceDeprecations: ['import'],
+          silenceDeprecations: ["import"],
         },
       },
     },

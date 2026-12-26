@@ -38,7 +38,7 @@
       <v-slide-x-reverse-transition leave-absolute hide-on-leave>
         <img
           v-if="signUp"
-          src="@/assets/svg/Saly-11.svg"
+          src="@/assets/img/Saly-11.webp"
           alt=""
           class="tw-w-2/3 tw-h-2/3"
         />
@@ -46,7 +46,7 @@
       <v-slide-x-reverse-transition leave-absolute hide-on-leave>
         <img
           v-if="!signUp"
-          src="@/assets/svg/Saly-10.svg"
+          src="@/assets/img/Saly-10.webp"
           alt=""
           class="tw-w-2/3 tw-h-2/3"
         />

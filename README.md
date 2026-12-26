@@ -7,7 +7,8 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Voice-to-text note creation using Web Speech API
 - Email/password authentication
 - Google OAuth login
-- Real-time note editing with search
+- Works without a connection, and can be installed as an app
+- Notes save as you type, with search
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -17,6 +18,8 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - **Vuetify 3** - Material Design components
 - **Tailwind CSS** - Styling
 - **Pinia** - State management
+- **Yjs** - Notes that merge instead of overwriting each other
+- **Dexie** - IndexedDB, where notes live on the device
 - **AOS** - Scroll animations
 - **Custom Backend** - NestJS + PostgreSQL (see `/Jotloom-backend`)
 
@@ -78,9 +81,11 @@ Or configure it in your hosting platform's environment settings.
 composables/
   ├── useAuthApi.ts     # Signing in and out
   ├── useDictation.ts   # Speech to text
-  └── useNotesApi.ts    # Notes
+  ├── useNoteEditor.ts  # Fields that save themselves
+  └── useNotes.ts       # The list of notes
 lib/
-  └── api-client.ts     # Requests and session renewal
+  ├── api-client.ts     # Requests and session renewal
+  └── notes/            # Notes on the device
 pages/
   ├── index.vue         # Landing page
   ├── auth/             # Login/signup
@@ -109,6 +114,19 @@ npm run generate # Generate static site
 4. Losing the connection does not log anyone out.
 
 The app and the API have to share a parent domain in production, or browsers will not send the cookie.
+
+## Notes on the device
+
+Each person has their own IndexedDB database with two tables:
+
+- `updates` holds every change to every note as a small Yjs update. This is the note itself.
+- `notes` holds the title and text the list shows. It is written in the same transaction, so the two cannot disagree.
+
+Typing turns into the smallest possible edit instead of replacing the text, so two tabs can change one note without losing anything. Long histories are folded into a single update when a note is opened. Deleting a note removes its contents and leaves a marker behind.
+
+A service worker keeps the app itself on the device. New versions wait until the person chooses to reload.
+
+Notes do not reach the server yet. That comes with sync.
 
 ## Contributing
 

@@ -7,7 +7,7 @@
         <h1>
           {{
             note.title.length <= 30
-              ? note.title
+              ? note.title || "Untitled"
               : note.title.slice(0, 30) + "..."
           }}
         </h1>
