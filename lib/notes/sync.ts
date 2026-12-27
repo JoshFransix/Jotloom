@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64";
-import type { NotesDatabase, NoteUpdate } from "./database";
+import type { NotesDatabase } from "./database";
+import { docFrom, FOLD_AFTER, foldRows } from "./rows";
 import { eraseNote, pendingDeletions, pendingUpdates } from "./store";
 
 /** These match what the server accepts. */
@@ -52,16 +53,35 @@ interface Parcel {
  * Stopping halfway is safe, because receiving an update twice changes nothing.
  */
 export async function syncNotes(db: NotesDatabase, api: SyncApi) {
-  const { parcels, hasTooLong } = await pack(db);
-  for (const batch of batches(parcels)) await send(db, api, batch);
+  const hasTooLong = await sendPending(db, api);
   while (await receivePage(db, api));
   if (hasTooLong) throw new NoteTooLongError();
 }
 
-function docFrom(rows: NoteUpdate[]) {
-  const doc = new Y.Doc();
-  doc.transact(() => rows.forEach(({ data }) => Y.applyUpdate(doc, data)));
-  return doc;
+/** Enough while changes from elsewhere arrive by themselves. */
+export async function sendNotes(db: NotesDatabase, api: SyncApi) {
+  if (await sendPending(db, api)) throw new NoteTooLongError();
+}
+
+/** Takes in a single change. False when others before it are missing. */
+export const receiveChange = (
+  db: NotesDatabase,
+  note: ChangedNote,
+  update?: string,
+) =>
+  db.transaction("rw", db.notes, db.updates, async () => {
+    const local = await db.notes.get(note.id);
+    const version = local?.version ?? 0;
+    if (local?.deletedAt || note.version <= version) return true;
+    if (!update || note.version !== version + 1) return false;
+    await receive(db, note, note.version, [update]);
+    return true;
+  });
+
+async function sendPending(db: NotesDatabase, api: SyncApi) {
+  const { parcels, hasTooLong } = await pack(db);
+  for (const batch of batches(parcels)) await send(db, api, batch);
+  return hasTooLong;
 }
 
 async function pack(db: NotesDatabase) {
@@ -190,7 +210,9 @@ async function receive(
   await db.updates.bulkAdd(
     updates.map((update) => ({ noteId: id, data: fromBase64(update) })),
   );
-  const doc = docFrom(await db.updates.where({ noteId: id }).toArray());
+  const rows = await db.updates.where({ noteId: id }).toArray();
+  const doc = docFrom(rows);
+  if (rows.length > FOLD_AFTER) await foldRows(db, rows);
   await db.notes.put({
     ...note,
     id,

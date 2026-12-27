@@ -1,14 +1,24 @@
 import { liveQuery, type Subscription } from "dexie";
 import { ApiError } from "~/lib/api-client";
 import { oneTabAtATime } from "~/lib/locks";
+import { LiveConnection } from "~/lib/notes/live";
 import {
   countPending,
   openNotes,
   removeNotesFromDevice,
 } from "~/lib/notes/store";
-import { NoteTooLongError, type SyncApi, syncNotes } from "~/lib/notes/sync";
-import { SyncLoop } from "~/lib/notes/sync-loop";
+import {
+  NoteTooLongError,
+  receiveChange,
+  sendNotes,
+  type SyncApi,
+  syncNotes,
+} from "~/lib/notes/sync";
+import { LIVE_SETTLE_MS, SyncLoop } from "~/lib/notes/sync-loop";
 import { PROFILE_KEY } from "~/stores/auth";
+
+/** Live messages can get lost, so everything is compared now and then. */
+const FULL_SYNC_MS = 5 * 60_000;
 
 type SyncState = "starting" | "synced" | "offline" | "failed" | "too-long";
 
@@ -24,11 +34,17 @@ export default defineNuxtPlugin(() => {
   const auth = useAuth();
   const state = ref<SyncState>("starting");
   const pending = ref(0);
+  /** Someone else has the open note open too. */
+  const hasCompany = ref(false);
+  const live = new LiveConnection(
+    `${useRuntimeConfig().public.apiUrl}/live`.replace(/^http/, "ws"),
+  );
   /** Stays set when a session runs out, because the notes stay too. */
   let owner: string | undefined;
   let loop: SyncLoop | undefined;
   let stopping: Promise<void> | undefined;
   let subscription: Subscription | undefined;
+  let stopListening: (() => void) | undefined;
 
   function start(userId: string) {
     const db = openNotes(userId);
@@ -43,15 +59,48 @@ export default defineNuxtPlugin(() => {
 
     owner = userId;
     state.value = "starting";
+    const inTurn = <T>(task: () => Promise<T>) =>
+      oneTabAtATime(`jotloom-sync-${userId}`, task);
+    let fullSyncAt = 0;
     const current = new SyncLoop(
-      () => oneTabAtATime(`jotloom-sync-${userId}`, () => syncNotes(db, api)),
+      async () => {
+        if (live.isReady && Date.now() < fullSyncAt) {
+          return inTurn(() => sendNotes(db, api));
+        }
+        fullSyncAt = Date.now() + FULL_SYNC_MS;
+        try {
+          await inTurn(() => syncNotes(db, api));
+        } catch (error) {
+          fullSyncAt = 0;
+          throw error;
+        }
+      },
       (error) => (state.value = stateAfter(error)),
     );
     loop = current;
+
+    const syncAll = () => {
+      fullSyncAt = 0;
+      void current.now();
+    };
+    stopListening = live.listen((message) => {
+      if (message.type === "ready" || message.type === "resync") syncAll();
+      if (message.type !== "change") return;
+      inTurn(() => receiveChange(db, message.note, message.update)).then(
+        (isUpToDate) => {
+          if (!isUpToDate) syncAll();
+        },
+        syncAll,
+      );
+    });
+    live.open((isExpired) => $api.tokenFor(userId, isExpired));
+
     subscription = liveQuery(() => countPending(db)).subscribe({
       next: (count) => {
         pending.value = count;
-        if (count > 0) current.soon();
+        if (count > 0) {
+          current.soon(hasCompany.value ? LIVE_SETTLE_MS : undefined);
+        }
       },
       error: () => {},
     });
@@ -59,6 +108,8 @@ export default defineNuxtPlugin(() => {
   }
 
   function stop() {
+    live.close();
+    stopListening?.();
     subscription?.unsubscribe();
     stopping = loop?.stop() ?? stopping;
     loop = undefined;
@@ -82,16 +133,24 @@ export default defineNuxtPlugin(() => {
       window.location.reload();
     }
   });
-  window.addEventListener("online", () => void loop?.now());
+  window.addEventListener("offline", () => live.drop());
+  window.addEventListener("online", () => {
+    live.restart();
+    void loop?.now();
+  });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void loop?.now();
+    if (document.hidden) return;
+    if (!live.isReady) live.restart();
+    void loop?.now();
   });
 
   return {
     provide: {
+      live,
       sync: {
         state: readonly(state),
         pending: readonly(pending),
+        hasCompany,
 
         /** Sends everything now, and says how many notes did not make it. */
         async flush() {

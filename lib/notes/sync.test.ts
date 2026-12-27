@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64";
 import { NotesDatabase } from "./database";
-import { FOLD_AFTER, NoteDocument } from "./document";
+import { NoteDocument } from "./document";
+import { FOLD_AFTER } from "./rows";
 import { countPending, deleteNote } from "./store";
 import {
   MAX_UPDATE_BYTES,

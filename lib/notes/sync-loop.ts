@@ -1,5 +1,7 @@
 export const POLL_MS = 30_000;
 const SETTLE_MS = 1000;
+/** For edits that someone is watching. */
+export const LIVE_SETTLE_MS = 100;
 const MAX_BACKOFF_MS = 60_000;
 
 /**
@@ -34,8 +36,8 @@ export class SyncLoop {
   }
 
   /** For edits, which come in bursts. */
-  soon() {
-    if (this.failures === 0) this.schedule(SETTLE_MS);
+  soon(delay = SETTLE_MS) {
+    if (this.failures === 0) this.schedule(delay);
   }
 
   /** Resolves when nothing is running any more. */

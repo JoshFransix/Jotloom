@@ -1,17 +1,58 @@
-import { NoteDocument, type SaveState } from "~/lib/notes/document";
+import type { NoteRecord } from "~/lib/notes/database";
+import {
+  type Anchor,
+  type Field,
+  NoteDocument,
+  type SaveState,
+} from "~/lib/notes/document";
 import { openNotes, watchNote } from "~/lib/notes/store";
 
+type FieldElement = HTMLInputElement | HTMLTextAreaElement;
+
 /** Fields that save themselves as they change. */
-export const useNoteEditor = (id: string) => {
+export const useNoteEditor = (
+  id: string,
+  elementOf: (field: Field) => FieldElement | null,
+) => {
   const db = openNotes(useAuth().user!.id);
   const note = shallowRef<NoteDocument>();
+  const record = shallowRef<NoteRecord>();
   const saveState = ref<SaveState>("saved");
   const hasFailed = ref(false);
-  const isDeleted = ref(false);
   let isClosed = false;
+  let restoreCaret: (() => void) | undefined;
+
+  /** Browsers move the caret to the end when a field gets new text. */
+  function keepCaret() {
+    if (restoreCaret) return;
+    const field = (["title", "content"] as const).find(
+      (name) => elementOf(name) === document.activeElement,
+    );
+    const element = field && elementOf(field);
+    const opened = note.value;
+    if (!element || !opened) return;
+
+    const { selectionStart, selectionEnd, selectionDirection } = element;
+    const { scrollTop } = element;
+    const start = opened.anchorAt(field, selectionStart ?? 0);
+    const end = opened.anchorAt(field, selectionEnd ?? 0);
+    restoreCaret = () => {
+      restoreCaret = undefined;
+      element.setSelectionRange(
+        opened.indexOf(field, start),
+        opened.indexOf(field, end),
+        selectionDirection ?? undefined,
+      );
+      element.scrollTop = scrollTop;
+    };
+  }
 
   NoteDocument.open(db, id, {
-    onChange: () => triggerRef(note),
+    onBeforeMerge: keepCaret,
+    onChange: () => {
+      triggerRef(note);
+      if (restoreCaret) void nextTick(restoreCaret);
+    },
     onSave: (state) => (saveState.value = state),
   })
     .then((opened) => {
@@ -21,7 +62,7 @@ export const useNoteEditor = (id: string) => {
     .catch(() => (hasFailed.value = true));
 
   const subscription = watchNote(db, id).subscribe({
-    next: (record) => (isDeleted.value = record?.deletedAt !== undefined),
+    next: (current) => (record.value = current),
     error: () => {},
   });
 
@@ -31,7 +72,7 @@ export const useNoteEditor = (id: string) => {
     note.value?.close();
   });
 
-  const field = (name: "title" | "content") =>
+  const field = (name: Field) =>
     computed({
       get: () => note.value?.[name] ?? "",
       set: (value) => {
@@ -40,11 +81,14 @@ export const useNoteEditor = (id: string) => {
     });
 
   return {
+    note,
     title: field("title"),
     content: field("content"),
     isReady: computed(() => note.value !== undefined),
+    /** The server knows the note, so others can have it open too. */
+    isOnServer: computed(() => (record.value?.version ?? 0) > 0),
+    isDeleted: computed(() => record.value?.deletedAt !== undefined),
     saveState,
     hasFailed,
-    isDeleted,
   };
 };

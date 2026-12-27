@@ -114,6 +114,13 @@ export function createApiClient(
     return read(response);
   }
 
+  /** For connections that cannot renew it by themselves. */
+  async function tokenFor(user: string, isExpired: boolean) {
+    if (!accessToken || isExpired) await refresh();
+    if (user !== userId) throw new Error("Someone else is logged in now");
+    return accessToken!;
+  }
+
   /** For signing up and logging in, before there is a session. */
   async function open(path: string, body: unknown) {
     setSession(await read(await send(path, { method: "POST", body })));
@@ -127,7 +134,7 @@ export function createApiClient(
   const lookup = async <T>(path: string): Promise<T> =>
     read(await send(path, {}));
 
-  return { request, refresh, open, close, lookup };
+  return { request, tokenFor, refresh, open, close, lookup };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

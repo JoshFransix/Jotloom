@@ -1,31 +1,40 @@
 import { liveQuery, type Subscription } from "dexie";
 import * as Y from "yjs";
 import type { NotesDatabase, NoteUpdate } from "./database";
+import { docFrom, FOLD_AFTER, foldRows } from "./rows";
 import { applyEdit } from "./text";
-
-/** Opening a note with more changes than this folds them into one. */
-export const FOLD_AFTER = 200;
 
 const STORED = Symbol("stored");
 
 export type SaveState = "saved" | "saving" | "failed";
+export type Field = "title" | "content";
+
+/** A place in a field that moves along when text before it changes. */
+export type Anchor = Y.RelativePosition;
 
 interface Listeners {
+  /** The fields are about to change by something other than typing. */
+  onBeforeMerge?: () => void;
   onChange: () => void;
   onSave: (state: SaveState) => void;
 }
 
 /**
  * A note being edited. Every change is written to the device straight away, and
- * changes from other tabs are merged in as they arrive.
+ * changes from elsewhere are merged in as they arrive.
  */
 export class NoteDocument {
   private readonly doc = new Y.Doc();
-  private readonly titleText = this.doc.getText("title");
-  private readonly contentText = this.doc.getText("content");
+  private readonly texts: Record<Field, Y.Text> = {
+    title: this.doc.getText("title"),
+    content: this.doc.getText("content"),
+  };
+  /** Only takes back what was typed here. */
+  private readonly history = new Y.UndoManager(Object.values(this.texts));
   private lastSeq = 0;
   private pending = 0;
   private hasFailed = false;
+  private isHeld = false;
   private subscription?: Subscription;
 
   private constructor(
@@ -48,21 +57,59 @@ export class NoteDocument {
   }
 
   get title() {
-    return this.titleText.toString();
+    return this.texts.title.toString();
   }
   set title(value: string) {
-    applyEdit(this.titleText, value);
+    applyEdit(this.texts.title, value);
   }
 
   get content() {
-    return this.contentText.toString();
+    return this.texts.content.toString();
   }
   set content(value: string) {
-    applyEdit(this.contentText, value);
+    applyEdit(this.texts.content, value);
+  }
+
+  undo() {
+    this.listeners.onBeforeMerge?.();
+    this.history.undo();
+  }
+
+  redo() {
+    this.listeners.onBeforeMerge?.();
+    this.history.redo();
+  }
+
+  anchorAt(field: Field, index: number): Anchor {
+    // Tied to the character before it, so text others add there comes after.
+    return Y.createRelativePositionFromTypeIndex(this.texts[field], index, -1);
+  }
+
+  /** Null for text that has not arrived here yet. */
+  indexOf(field: Field, anchor: Anchor) {
+    const place = Y.createAbsolutePositionFromRelativePosition(
+      anchor,
+      this.doc,
+    );
+    return place?.type === this.texts[field] ? place.index : null;
+  }
+
+  /**
+   * Keeps changes from elsewhere out of the fields for now. Replacing the text
+   * would interrupt a keyboard that is still composing a word.
+   */
+  hold() {
+    this.isHeld = true;
+  }
+
+  async release() {
+    this.isHeld = false;
+    this.receive(await this.unseen());
   }
 
   close() {
     this.subscription?.unsubscribe();
+    this.history.destroy();
     this.doc.destroy();
   }
 
@@ -75,6 +122,8 @@ export class NoteDocument {
   }
 
   private receive(rows: NoteUpdate[]) {
+    if (this.isHeld || rows.length === 0) return;
+    this.listeners.onBeforeMerge?.();
     for (const { seq, data } of rows) {
       Y.applyUpdate(this.doc, data, STORED);
       this.lastSeq = Math.max(this.lastSeq, seq);
@@ -85,18 +134,8 @@ export class NoteDocument {
     return this.db.transaction("rw", this.db.updates, async () => {
       const rows = await this.db.updates.where({ noteId: this.id }).toArray();
       this.receive(rows);
-      if (rows.length <= FOLD_AFTER) return;
-
-      await this.db.updates.bulkDelete(rows.map(({ seq }) => seq));
-      // What the server already has must not be sent again.
-      for (const pending of [undefined, 1] as const) {
-        const group = rows.filter((row) => row.pending === pending);
-        if (group.length === 0) continue;
-        this.lastSeq = await this.db.updates.add({
-          noteId: this.id,
-          data: Y.mergeUpdates(group.map(({ data }) => data)),
-          ...(pending && { pending }),
-        });
+      if (rows.length > FOLD_AFTER) {
+        this.lastSeq = await foldRows(this.db, rows);
       }
     });
   }
@@ -122,7 +161,7 @@ export class NoteDocument {
       const existing = await db.notes.get(id);
       if (existing?.deletedAt) return;
 
-      // Another tab may have written since, and the list has to show both.
+      // Something may have arrived since, and the list has to show both.
       this.receive(await this.unseen());
       // A failed write leaves a gap, which the full state fills again.
       const data = this.hasFailed ? Y.encodeStateAsUpdate(this.doc) : update;
@@ -132,12 +171,22 @@ export class NoteDocument {
       await db.notes.put({
         ...existing,
         id,
-        title: this.title,
-        content: this.content,
+        ...(await this.textForList()),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
         version: existing?.version ?? 0,
       });
     });
+  }
+
+  private async textForList(): Promise<Record<Field, string>> {
+    if (!this.isHeld) return { title: this.title, content: this.content };
+    const doc = docFrom(
+      await this.db.updates.where({ noteId: this.id }).toArray(),
+    );
+    return {
+      title: doc.getText("title").toString(),
+      content: doc.getText("content").toString(),
+    };
   }
 }

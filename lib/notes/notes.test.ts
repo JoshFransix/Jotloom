@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { NotesDatabase, type NoteRecord } from "./database";
-import { FOLD_AFTER, NoteDocument, type SaveState } from "./document";
+import { NoteDocument, type SaveState } from "./document";
+import { FOLD_AFTER } from "./rows";
 import { deleteNote, watchNotes } from "./store";
 import { applyEdit } from "./text";
 

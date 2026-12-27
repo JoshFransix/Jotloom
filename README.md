@@ -10,6 +10,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Works without a connection, and can be installed as an app
 - Notes save as you type, with search
 - Notes sync between devices, and edits made offline on both are merged
+- Writing together live, with everyone's cursor in the text
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -83,7 +84,8 @@ composables/
   ├── useAuthApi.ts     # Signing in and out
   ├── useDictation.ts   # Speech to text
   ├── useNoteEditor.ts  # Fields that save themselves
-  └── useNotes.ts       # The list of notes
+  ├── useNotes.ts       # The list of notes
+  └── usePresence.ts    # Who else has the note open
 lib/
   ├── api-client.ts     # Requests and session renewal
   └── notes/            # Notes on the device, and syncing them
@@ -138,9 +140,19 @@ Everything is written to the device first. Rows the server does not have yet are
 2. The app asks which notes changed since the last change it has seen, and fetches the updates it is missing.
 3. A run that stops halfway is simply repeated, because receiving an update twice changes nothing.
 
-A run starts one second after an edit, when the connection or the tab comes back, and every 30 seconds. Failures wait longer each time, up to a minute. Only one tab syncs at a time.
+A run starts one second after an edit, when the connection or the tab comes back, and every 30 seconds without a live connection. Failures wait longer each time, up to a minute. Only one tab syncs at a time.
 
 Deleting a note wins over editing it. Logging out sends what is left, warns if something could not be sent, and then removes the notes from the device. When a session runs out by itself the notes stay, so nothing unsent is lost.
+
+## Live
+
+A WebSocket brings in changes as they are stored on the server, so another device shows them well within a second.
+
+- Text always goes through sync. The socket only brings updates in, each with the version of its note, and a gap in the versions leads to a sync.
+- Edits are sent every 100 ms while someone else has the note open, and after a second otherwise.
+- Cursors travel over the socket only. They are tied to the characters next to them, so they stay in place while text around them changes.
+- Changes from elsewhere leave your own caret where it was, wait while a keyboard is composing a word, and are left alone by undo.
+- Without the socket the app goes back to checking every 30 seconds.
 
 ## Contributing
 
