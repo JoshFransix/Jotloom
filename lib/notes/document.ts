@@ -88,10 +88,16 @@ export class NoteDocument {
       if (rows.length <= FOLD_AFTER) return;
 
       await this.db.updates.bulkDelete(rows.map(({ seq }) => seq));
-      this.lastSeq = await this.db.updates.add({
-        noteId: this.id,
-        data: Y.encodeStateAsUpdate(this.doc),
-      });
+      // What the server already has must not be sent again.
+      for (const pending of [undefined, 1] as const) {
+        const group = rows.filter((row) => row.pending === pending);
+        if (group.length === 0) continue;
+        this.lastSeq = await this.db.updates.add({
+          noteId: this.id,
+          data: Y.mergeUpdates(group.map(({ data }) => data)),
+          ...(pending && { pending }),
+        });
+      }
     });
   }
 
@@ -120,15 +126,17 @@ export class NoteDocument {
       this.receive(await this.unseen());
       // A failed write leaves a gap, which the full state fills again.
       const data = this.hasFailed ? Y.encodeStateAsUpdate(this.doc) : update;
-      await db.updates.add({ noteId: id, data });
+      await db.updates.add({ noteId: id, data, pending: 1 });
 
       const now = Date.now();
       await db.notes.put({
+        ...existing,
         id,
         title: this.title,
         content: this.content,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
+        version: existing?.version ?? 0,
       });
     });
   }

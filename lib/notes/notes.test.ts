@@ -150,7 +150,14 @@ describe("notes on the device", () => {
     let list: NoteRecord[] = [];
     const subscription = watchNotes(db).subscribe((notes) => (list = notes));
     const add = (id: string, createdAt: number) =>
-      db.notes.add({ id, title: id, content: "", createdAt, updatedAt: 0 });
+      db.notes.add({
+        id,
+        title: id,
+        content: "",
+        createdAt,
+        updatedAt: 0,
+        version: 0,
+      });
     await add("old", 1);
     await add("new", 2);
     await vi.waitFor(() =>

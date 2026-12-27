@@ -1,3 +1,7 @@
+import { oneTabAtATime } from "./locks";
+
+const TIMEOUT_MS = 60_000;
+
 export interface Profile {
   id: string;
   email: string;
@@ -13,6 +17,8 @@ export interface Session {
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
+  /** Refuses to send as anyone else, should the session change hands. */
+  as?: string;
 }
 
 export class ApiError extends Error {
@@ -37,12 +43,6 @@ async function read(response: Response) {
   throw new ApiError(response.status, said || "Something went wrong");
 }
 
-/** Tabs share one session cookie, so only one of them may renew it at a time. */
-const oneTabAtATime = <T>(task: () => Promise<T>): Promise<T> =>
-  globalThis.navigator?.locks
-    ? navigator.locks.request("jotloom-session", task)
-    : task();
-
 /**
  * Holds the short-lived access token in memory only. The session itself lives
  * in a cookie that scripts cannot read.
@@ -52,11 +52,13 @@ export function createApiClient(
   onSession: (session: Session | null) => void,
 ) {
   let accessToken: string | null = null;
+  let userId: string | null = null;
   let refreshing: Promise<Session> | null = null;
 
   const send = (path: string, { method = "GET", body }: RequestOptions) =>
     fetch(baseUrl + path, {
       method,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       credentials: "include",
       headers: {
         ...(body !== undefined && { "Content-Type": "application/json" }),
@@ -67,6 +69,7 @@ export function createApiClient(
 
   function setSession(session: Session | null) {
     accessToken = session?.access_token ?? null;
+    userId = session?.user.id ?? null;
     onSession(session);
   }
 
@@ -85,7 +88,8 @@ export function createApiClient(
   }
 
   function refresh() {
-    refreshing ??= oneTabAtATime(renew).finally(() => {
+    // Tabs share one session cookie, so they have to renew it in turn.
+    refreshing ??= oneTabAtATime("jotloom-session", renew).finally(() => {
       refreshing = null;
     });
     return refreshing;
@@ -95,11 +99,17 @@ export function createApiClient(
     path: string,
     options: RequestOptions = {},
   ): Promise<T> {
+    const attempt = () => {
+      if (options.as && options.as !== userId) {
+        throw new Error("Someone else is logged in now");
+      }
+      return send(path, options);
+    };
     if (!accessToken) await refresh();
-    let response = await send(path, options);
+    let response = await attempt();
     if (response.status === 401) {
       await refresh();
-      response = await send(path, options);
+      response = await attempt();
     }
     return read(response);
   }

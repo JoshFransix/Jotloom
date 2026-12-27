@@ -82,17 +82,13 @@
               >{{ fullName.replace(/ .*/, "") }}!</span
             >
           </h1>
-          <h3 class="tw-opacity-50 tw-text-sm tw-mt-2">
-            {{
-              isOnline
-                ? "All your notes are here, in one place"
-                : "You are offline. Your notes keep saving on this device."
-            }}
+          <h3 role="status" class="tw-opacity-50 tw-text-sm tw-mt-2">
+            {{ syncText }}
           </h3>
         </div>
 
         <!-- Notes -->
-        <div v-if="isLoading">
+        <div v-if="isLoading || isFetching">
           <div class="tw-mt-8 tw-grid grid-set tw-gap-4">
             <v-skeleton-loader
               v-for="n in 8"
@@ -118,6 +114,7 @@
           :note-id="editing.id"
           :is-new="editing.isNew"
           @close="editing = null"
+          @deleted="closeDeleted"
         />
 
         <!-- Delete note dialog -->
@@ -197,6 +194,7 @@ definePageMeta({
 const authStore = useAuth();
 const { notes, isLoading, hasFailed, removeNote } = useNotes();
 const isOnline = useOnline();
+const { $sync } = useNuxtApp();
 
 const user = computed(() => authStore.getUser);
 const fullName = computed(() => user.value?.full_name || "User");
@@ -237,6 +235,11 @@ const editNote = (note) => {
   editing.value = { id: note.id, isNew: false };
 };
 
+const closeDeleted = () => {
+  editing.value = null;
+  showError("This note was deleted somewhere else");
+};
+
 const openDelete = (note) => {
   noteToDelete.value = note;
   deleteNoteDialog.value = true;
@@ -253,6 +256,35 @@ const deleteNote = async () => {
     isDeleting.value = false;
   }
 };
+
+// The first time on a device there is nothing to show until the notes arrive.
+const isFetching = computed(
+  () => notes.value.length === 0 && $sync.state.value === "starting",
+);
+
+const syncText = computed(() => {
+  const waiting = $sync.pending.value;
+  const count = waiting === 1 ? "1 note" : `${waiting} notes`;
+  if (!isOnline.value || $sync.state.value === "offline") {
+    return waiting
+      ? `You are offline. ${count} will sync when you are back.`
+      : "You are offline. Your notes keep saving on this device.";
+  }
+  if ($sync.state.value === "too-long") {
+    return "A note is too long to sync. It is only on this device.";
+  }
+  if ($sync.state.value === "failed") {
+    return "Sync is not working right now. Your notes are safe on this device.";
+  }
+  return waiting || $sync.state.value === "starting"
+    ? "Syncing your notes"
+    : "All your notes are synced";
+});
+
+// The session ended by itself. The notes stay for the next login.
+watch([user, () => authStore.logoutDialog], ([current, isLoggingOut]) => {
+  if (!current && !isLoggingOut) navigateTo("/auth?login");
+});
 
 const filteredNotes = computed(() => {
   const wanted = search.value?.trim().toLowerCase();

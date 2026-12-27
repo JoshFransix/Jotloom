@@ -9,6 +9,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Google OAuth login
 - Works without a connection, and can be installed as an app
 - Notes save as you type, with search
+- Notes sync between devices, and edits made offline on both are merged
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -85,7 +86,9 @@ composables/
   └── useNotes.ts       # The list of notes
 lib/
   ├── api-client.ts     # Requests and session renewal
-  └── notes/            # Notes on the device
+  └── notes/            # Notes on the device, and syncing them
+plugins/
+  └── sync.ts           # Runs sync for whoever is logged in
 pages/
   ├── index.vue         # Landing page
   ├── auth/             # Login/signup
@@ -117,16 +120,27 @@ The app and the API have to share a parent domain in production, or browsers wil
 
 ## Notes on the device
 
-Each person has their own IndexedDB database with two tables:
+Each person has their own IndexedDB database with three tables:
 
 - `updates` holds every change to every note as a small Yjs update. This is the note itself.
 - `notes` holds the title and text the list shows. It is written in the same transaction, so the two cannot disagree.
+- `meta` holds how far this device has read the changes on the server.
 
 Typing turns into the smallest possible edit instead of replacing the text, so two tabs can change one note without losing anything. Long histories are folded into a single update when a note is opened. Deleting a note removes its contents and leaves a marker behind.
 
 A service worker keeps the app itself on the device. New versions wait until the person chooses to reload.
 
-Notes do not reach the server yet. That comes with sync.
+## Sync
+
+Everything is written to the device first. Rows the server does not have yet are marked `pending`.
+
+1. Pending updates are merged per note and sent. The mark is only taken off the rows that were sent, so an edit made meanwhile waits for the next run.
+2. The app asks which notes changed since the last change it has seen, and fetches the updates it is missing.
+3. A run that stops halfway is simply repeated, because receiving an update twice changes nothing.
+
+A run starts one second after an edit, when the connection or the tab comes back, and every 30 seconds. Failures wait longer each time, up to a minute. Only one tab syncs at a time.
+
+Deleting a note wins over editing it. Logging out sends what is left, warns if something could not be sent, and then removes the notes from the device. When a session runs out by itself the notes stay, so nothing unsent is lost.
 
 ## Contributing
 

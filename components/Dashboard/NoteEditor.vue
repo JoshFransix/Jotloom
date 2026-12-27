@@ -55,11 +55,14 @@
 
 <script setup lang="ts">
 const props = defineProps<{ noteId: string; isNew: boolean }>();
-defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; deleted: [] }>();
 
-const { title, content, isReady, saveState, hasFailed } = useNoteEditor(
-  props.noteId,
-);
+const { $sync } = useNuxtApp();
+
+const { title, content, isReady, saveState, hasFailed, isDeleted } =
+  useNoteEditor(props.noteId);
+
+watch(isDeleted, () => emit("deleted"));
 
 const isBroken = computed(
   () => hasFailed.value || saveState.value === "failed",
@@ -70,8 +73,9 @@ const status = computed(() => {
     return "Not saved. Your device may be out of space.";
   }
   if (saveState.value === "saving") return "Saving";
-  return props.isNew && !title.value && !content.value
-    ? "Saves as you type"
+  if (props.isNew && !title.value && !content.value) return "Saves as you type";
+  return $sync.pending.value === 0 && $sync.state.value === "synced"
+    ? "Saved to your account"
     : "Saved on this device";
 });
 
