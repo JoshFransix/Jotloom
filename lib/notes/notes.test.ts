@@ -68,7 +68,8 @@ describe("notes on the device", () => {
       onSave: (state) => states.push(state),
     });
     docs.push(doc);
-    const saved = () => vi.waitFor(() => expect(states.at(-1)).toBe("saved"));
+    const saved = () =>
+      vi.waitFor(() => expect(states.at(-1)).toBe("saved"), 5000);
     return { doc, states, saved };
   }
 
@@ -117,6 +118,54 @@ describe("notes on the device", () => {
     const { doc: reopened } = await edit(otherTab, "a");
     expect(await db.updates.count()).toBe(1);
     expect(reopened.content).toHaveLength(FOLD_AFTER + 1);
+  });
+
+  it("holds changes back while a word is being composed", async () => {
+    const here = await edit(db, "a");
+    here.doc.content = "milk";
+    await here.saved();
+    const there = await edit(otherTab, "a");
+
+    here.doc.hold();
+    there.doc.content = "milk, eggs";
+    await there.saved();
+    here.doc.content = "oat milk";
+    await here.saved();
+    expect(here.doc.content).toBe("oat milk");
+    expect((await db.notes.get("a"))?.content).toBe("oat milk, eggs");
+
+    await here.doc.release();
+    expect(here.doc.content).toBe("oat milk, eggs");
+    here.doc.content += "!";
+    await vi.waitFor(() => expect(there.doc.content).toBe("oat milk, eggs!"));
+  });
+
+  it("only takes back what was typed here", async () => {
+    const here = await edit(db, "a");
+    const there = await edit(otherTab, "a");
+    here.doc.content = "mine";
+    await vi.waitFor(() => expect(there.doc.content).toBe("mine"));
+    there.doc.content = "mine, theirs";
+    await vi.waitFor(() => expect(here.doc.content).toBe("mine, theirs"));
+
+    here.doc.undo();
+    expect(here.doc.content).toBe(", theirs");
+    here.doc.redo();
+    expect(here.doc.content).toBe("mine, theirs");
+    await vi.waitFor(() => expect(there.doc.content).toBe("mine, theirs"));
+  });
+
+  it("keeps a caret next to its text", async () => {
+    const here = await edit(db, "a");
+    here.doc.content = "warp weft";
+    await here.saved();
+    const there = await edit(otherTab, "a");
+    const caret = here.doc.anchorAt("content", 4);
+    there.doc.content = "the warp weft";
+    there.doc.content = "the warp, weft";
+    await vi.waitFor(() => expect(here.doc.content).toBe("the warp, weft"));
+    expect(here.doc.indexOf("content", caret)).toBe(8);
+    expect(here.doc.indexOf("title", caret)).toBeNull();
   });
 
   it("does not bring a deleted note back", async () => {

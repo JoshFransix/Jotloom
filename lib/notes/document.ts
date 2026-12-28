@@ -144,7 +144,8 @@ export class NoteDocument {
     this.pending++;
     this.listeners.onSave("saving");
     try {
-      await this.write(update);
+      // Everything up to its own row was read in the same transaction.
+      this.lastSeq = Math.max(this.lastSeq, await this.write(update));
       this.hasFailed = false;
     } catch {
       this.hasFailed = true;
@@ -159,13 +160,14 @@ export class NoteDocument {
     const { db, id } = this;
     return db.transaction("rw", db.notes, db.updates, async () => {
       const existing = await db.notes.get(id);
-      if (existing?.deletedAt) return;
+      if (existing?.deletedAt) return 0;
 
+      const isHeld = this.isHeld;
       // Something may have arrived since, and the list has to show both.
       this.receive(await this.unseen());
       // A failed write leaves a gap, which the full state fills again.
       const data = this.hasFailed ? Y.encodeStateAsUpdate(this.doc) : update;
-      await db.updates.add({ noteId: id, data, pending: 1 });
+      const seq = await db.updates.add({ noteId: id, data, pending: 1 });
 
       const now = Date.now();
       await db.notes.put({
@@ -176,6 +178,7 @@ export class NoteDocument {
         updatedAt: now,
         version: existing?.version ?? 0,
       });
+      return isHeld ? 0 : seq;
     });
   }
 

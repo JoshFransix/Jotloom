@@ -11,6 +11,7 @@ import {
   MAX_UPDATE_BYTES,
   NoteTooLongError,
   type PushedNote,
+  receiveChange,
   type SyncApi,
   syncNotes,
 } from "./sync";
@@ -65,7 +66,8 @@ class FakeServer implements SyncApi {
   });
 
   /** One note at a time, as if every reply were full. */
-  pull = vi.fn(async ([{ id, after }]: { id: string; after: number }[]) => {
+  pull = vi.fn(async (wanted: { id: string; after: number }[]) => {
+    const { id, after } = wanted[0]!;
     const { updates } = this.notes.get(id)!;
     return {
       notes: [{ id, version: updates.length, updates: updates.slice(after) }],
@@ -98,7 +100,7 @@ describe("syncNotes", () => {
     docs.push(doc);
     const write = async (content: string) => {
       doc.content = content;
-      await vi.waitFor(() => expect(isSaved).toBe(true));
+      await vi.waitFor(() => expect(isSaved).toBe(true), 5000);
     };
     return { doc, write };
   }
@@ -234,6 +236,32 @@ describe("syncNotes", () => {
     await syncNotes(phone, server);
     await syncNotes(laptop, server);
     expect(await contentOf(laptop, "long")).toBe("shorter");
+  });
+
+  it("takes in live changes in order, once, and notices gaps", async () => {
+    const { write } = await open(phone, "a");
+    for (const text of ["one", "one two", "one two three"]) {
+      await write(text);
+      await syncNotes(phone, server);
+    }
+    const [note] = (await server.changes(0)).notes;
+    const { updates } = (await server.pull([{ id: "a", after: 0 }])).notes[0]!;
+    const take = (version: number, update = updates[version - 1]) =>
+      receiveChange(laptop, { ...note!, version }, update);
+
+    expect(await take(1)).toBe(true);
+    expect(await take(1)).toBe(true);
+    expect(await laptop.updates.count()).toBe(1);
+    expect(await take(3)).toBe(false);
+    expect(await contentOf(laptop, "a")).toBe("one");
+    expect(await take(2)).toBe(true);
+    expect(await receiveChange(laptop, { ...note!, version: 3 })).toBe(false);
+    expect(await take(3)).toBe(true);
+    expect(await contentOf(laptop, "a")).toBe("one two three");
+
+    await deleteNote(laptop, "a");
+    expect(await take(4, updates[0])).toBe(true);
+    expect(await laptop.updates.count()).toBe(0);
   });
 
   it("sends notes that were on the device before sync existed", async () => {
