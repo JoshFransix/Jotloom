@@ -54,7 +54,7 @@
         <TransitionGroup
           tag="div"
           name="items"
-          class="tw-relative tw-grid tw-gap-2"
+          class="tw-relative tw-grid tw-grid-cols-1 tw-gap-2"
         >
           <Note
             v-for="note in shown"
