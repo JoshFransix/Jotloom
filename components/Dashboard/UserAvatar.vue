@@ -1,7 +1,7 @@
 <template>
     <div>
         <div>
-            <v-menu :close-on-content-click="false">
+            <v-menu>
                 <template v-slot:activator="{ props }">
                     <button type="button" v-bind="props" aria-label="Account" v-tooltip:bottom="'Account'" class="tw-cursor-pointer tw-rounded-full tw-p-1">
                         <v-avatar size="30" v-if="avatarUrl" :image="avatarUrl"
@@ -16,13 +16,10 @@
                         <h3 class="tw-text-sm tw-mt-2">{{ email }}</h3>
                     </div>
                     <v-divider></v-divider>
-                    <v-list bg-color="transparent">
-                        <v-list-item @click="$router.push('/')" prepend-icon="mdi-home" title="Back to home"
-                            value="backToHome"></v-list-item>
-                        <v-list-item @click="toggle" :prepend-icon="icon" :title="label"
-                            value="theme"></v-list-item>
-                        <v-list-item @click="$emit('logout')" prepend-icon="mdi-logout" title="Logout"
-                            value="logout"></v-list-item>
+                    <v-list v-glide bg-color="transparent" nav>
+                        <v-list-item @click="$router.push('/')" prepend-icon="mdi-home" title="Back to home"></v-list-item>
+                        <v-list-item @click="toggle" :prepend-icon="icon" :title="label"></v-list-item>
+                        <v-list-item @click="$emit('logout')" prepend-icon="mdi-logout" title="Logout"></v-list-item>
                     </v-list>
                 </v-card>
             </v-menu>

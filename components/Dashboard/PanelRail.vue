@@ -1,5 +1,9 @@
 <template>
-  <nav aria-label="About this note" class="rail tw-bg-panel">
+  <nav
+    v-glide="{ items: '.opener', active: '.opener[aria-expanded=true]' }"
+    aria-label="About this note"
+    class="rail tw-bg-panel"
+  >
     <button
       v-for="{ value, label, icon } in tabs"
       :key="value"
@@ -57,14 +61,11 @@ const tabs = computed(() => {
   border-radius: 12px;
   color: var(--muted);
   font-size: 11px;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
+  transition: color 0.2s;
 }
 
 .opener:hover,
 .opener[aria-expanded="true"] {
-  background: var(--raised);
   color: var(--accent);
 }
 

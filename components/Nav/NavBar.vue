@@ -103,7 +103,7 @@
             </nuxt-link>
           </div>
           <div v-else>
-            <v-menu :close-on-content-click="false">
+            <v-menu>
               <template v-slot:activator="{ props }">
                 <div v-bind="props" class="tw-cursor-pointer">
                   <v-avatar
@@ -130,18 +130,16 @@
                   <h3 class="tw-text-sm tw-mt-2">{{ user?.email || "" }}</h3>
                 </div>
                 <v-divider></v-divider>
-                <v-list bg-color="transparent">
+                <v-list v-glide bg-color="transparent" nav>
                   <v-list-item
                     @click="$router.push('/dashboard')"
                     prepend-icon="mdi-home"
                     title="Dashboard"
-                    value="dashboard"
                   ></v-list-item>
                   <v-list-item
                     @click="logoutActive(true)"
                     prepend-icon="mdi-logout"
                     title="Logout"
-                    value="logout"
                   ></v-list-item>
                 </v-list>
               </v-card>

@@ -26,7 +26,13 @@
           @keydown.enter.prevent="open(found[current])"
         />
       </label>
-      <div id="search-results" ref="list" role="listbox" aria-label="Notes">
+      <div
+        id="search-results"
+        ref="list"
+        v-glide="{ active: '.result[aria-selected=true]' }"
+        role="listbox"
+        aria-label="Notes"
+      >
         <div
           v-for="(note, i) in found"
           :id="`result-${i}`"
@@ -147,10 +153,6 @@ input::-webkit-search-cancel-button {
   padding: 10px 12px;
   border-radius: 8px;
   cursor: pointer;
-}
-
-.result[aria-selected="true"] {
-  background: var(--raised);
 }
 
 mark {

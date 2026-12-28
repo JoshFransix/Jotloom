@@ -1,0 +1,32 @@
+.glides {
+  position: relative;
+  isolation: isolate;
+
+  // The bubble takes the place of Vuetify's own highlight.
+  .v-list-item > .v-list-item__overlay {
+    display: none;
+  }
+}
+
+.bubble {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  background: rgb(var(--accent-rgb) / 0.15);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.38s cubic-bezier(0.3, 1.25, 0.4, 1),
+    width 0.3s var(--glide),
+    height 0.3s var(--glide),
+    opacity 0.2s;
+
+  &.still {
+    transition: none;
+  }
+
+  &.shown {
+    opacity: 1;
+  }
+}

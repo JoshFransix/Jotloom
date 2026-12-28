@@ -14,7 +14,14 @@
         {{ current.title }}
       </v-btn>
     </template>
-    <v-list bg-color="menu" density="compact" rounded="lg" width="250">
+    <v-list
+      v-glide
+      nav
+      bg-color="menu"
+      density="compact"
+      rounded="lg"
+      width="250"
+    >
       <v-list-item
         v-for="option in options"
         :key="option.role"
