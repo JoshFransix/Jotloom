@@ -103,6 +103,7 @@
         <div v-else class="">
           <Notes
             @edit-note="editNote"
+            @share-note="sharing = $event.id"
             @delete-note="openDelete"
             :allNotes="filteredNotes"
           />
@@ -114,7 +115,15 @@
           :note-id="editing.id"
           :is-new="editing.isNew"
           @close="editing = null"
+          @share="sharing = editing.id"
           @deleted="closeDeleted"
+        />
+
+        <ShareDialog
+          v-if="sharing"
+          :key="sharing"
+          :note-id="sharing"
+          @close="sharing = null"
         />
 
         <!-- Delete note dialog -->
@@ -130,12 +139,26 @@
             <h1
               class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm"
             >
-              Delete Note
+              {{ isMine ? "Delete Note" : "Leave Note" }}
             </h1>
             <div class="tw-text-center tw-mt-4">
               <h3 class="tw-text-sm">
-                Are you sure you want to delete this note?
+                {{
+                  isMine
+                    ? "Are you sure you want to delete this note?"
+                    : "Are you sure you want to leave this note?"
+                }}
               </h3>
+              <p
+                v-if="!isMine || noteToDelete?.isShared"
+                class="tw-text-xs tw-mt-3 tw-text-slate-300"
+              >
+                {{
+                  isMine
+                    ? "It will be gone for everyone it is shared with."
+                    : "It goes from your list only. You can come back through a link."
+                }}
+              </p>
               <div class="tw-mt-8">
                 <v-btn
                   rounded
@@ -183,6 +206,7 @@
 <script setup>
 import Notes from "~/components/Dashboard/Notes.vue";
 import NoteEditor from "~/components/Dashboard/NoteEditor.vue";
+import ShareDialog from "~/components/Dashboard/ShareDialog.vue";
 import SideNav from "~/components/Nav/SideNav.vue";
 import Logout from "~/components/Logout.vue";
 import UserAvatar from "~/components/Dashboard/UserAvatar.vue";
@@ -206,9 +230,11 @@ const snackbar = ref(false);
 const alertText = ref("");
 const alertColor = ref("info");
 const editing = ref(null);
+const sharing = ref(null);
 const deleteNoteDialog = ref(false);
 const noteToDelete = ref(null);
 const isDeleting = ref(false);
+const isMine = computed(() => noteToDelete.value?.role === "owner");
 
 const logoutActive = (value) => {
   authStore.SET_LOGOUT(value);
@@ -235,9 +261,14 @@ const editNote = (note) => {
   editing.value = { id: note.id, isNew: false };
 };
 
-const closeDeleted = () => {
+const closeDeleted = (role) => {
+  if (sharing.value === editing.value?.id) sharing.value = null;
   editing.value = null;
-  showError("This note was deleted somewhere else");
+  showError(
+    role === "owner"
+      ? "This note was deleted somewhere else"
+      : "This note was deleted, or is no longer shared with you",
+  );
 };
 
 const openDelete = (note) => {
@@ -251,11 +282,23 @@ const deleteNote = async () => {
     await removeNote(noteToDelete.value.id);
     deleteNoteDialog.value = false;
   } catch {
-    showError("Failed to delete note");
+    showError(isMine.value ? "Failed to delete note" : "Failed to leave note");
   } finally {
     isDeleting.value = false;
   }
 };
+
+// Coming from an invite.
+const route = useRoute();
+watch(
+  [notes, () => route.query.note],
+  ([list, wanted]) => {
+    if (!wanted || !list.some(({ id }) => id === wanted)) return;
+    editing.value = { id: wanted, isNew: false };
+    void navigateTo("/dashboard", { replace: true });
+  },
+  { immediate: true },
+);
 
 // The first time on a device there is nothing to show until the notes arrive.
 const isFetching = computed(

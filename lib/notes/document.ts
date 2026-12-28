@@ -1,7 +1,7 @@
 import { liveQuery, type Subscription } from "dexie";
 import * as Y from "yjs";
 import type { NotesDatabase, NoteUpdate } from "./database";
-import { docFrom, FOLD_AFTER, foldRows } from "./rows";
+import { FOLD_AFTER, foldRows, textOf } from "./rows";
 import { applyEdit } from "./text";
 
 const STORED = Symbol("stored");
@@ -164,7 +164,7 @@ export class NoteDocument {
     const { db, id } = this;
     return db.transaction("rw", db.notes, db.updates, async () => {
       const existing = await db.notes.get(id);
-      if (existing?.deletedAt) return 0;
+      if (existing?.deletedAt || existing?.role === "viewer") return 0;
 
       const isHeld = this.isHeld;
       // Something may have arrived since, and the list has to show both.
@@ -181,6 +181,7 @@ export class NoteDocument {
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
         version: existing?.version ?? 0,
+        role: existing?.role ?? "owner",
       });
       return isHeld ? 0 : seq;
     });
@@ -188,12 +189,6 @@ export class NoteDocument {
 
   private async textForList(): Promise<Record<Field, string>> {
     if (!this.isHeld) return { title: this.title, content: this.content };
-    const doc = docFrom(
-      await this.db.updates.where({ noteId: this.id }).toArray(),
-    );
-    return {
-      title: doc.getText("title").toString(),
-      content: doc.getText("content").toString(),
-    };
+    return textOf(await this.db.updates.where({ noteId: this.id }).toArray());
   }
 }

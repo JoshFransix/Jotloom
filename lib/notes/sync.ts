@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64";
-import type { NotesDatabase } from "./database";
-import { docFrom, FOLD_AFTER, foldRows } from "./rows";
+import type { NotesDatabase, NoteRecord, Role } from "./database";
+import { docFrom, FOLD_AFTER, foldRows, textOf } from "./rows";
 import { eraseNote, pendingDeletions, pendingUpdates } from "./store";
 
 /** These match what the server accepts. */
@@ -19,14 +19,22 @@ export interface PushedNote {
 
 export type PushResult =
   | { id: string; status: "stored"; version: number }
+  | { id: string; status: "denied" }
   | { id: string; status: "gone" };
 
-export interface ChangedNote {
+/** The part of a change that everyone in the note gets alike. */
+export interface NoteStamp {
   id: string;
   version: number;
   created_at: string;
   updated_at: string;
   is_deleted: boolean;
+}
+
+export interface ChangedNote extends NoteStamp {
+  role: Role;
+  owner_name: string;
+  is_shared: boolean;
 }
 
 export interface SyncApi {
@@ -40,6 +48,8 @@ export interface SyncApi {
 }
 
 export class NoteTooLongError extends Error {}
+
+type Access = Pick<NoteRecord, "role" | "ownerName" | "isShared">;
 
 /** A note on its way out, with the rows it is made of. */
 interface Parcel {
@@ -63,17 +73,17 @@ export async function sendNotes(db: NotesDatabase, api: SyncApi) {
   if (await sendPending(db, api)) throw new NoteTooLongError();
 }
 
-/** Takes in a single change. False when others before it are missing. */
+/** Takes in a single change. False when something before it is missing. */
 export const receiveChange = (
   db: NotesDatabase,
-  note: ChangedNote,
+  note: NoteStamp,
   update?: string,
 ) =>
   db.transaction("rw", db.notes, db.updates, async () => {
     const local = await db.notes.get(note.id);
-    const version = local?.version ?? 0;
-    if (local?.deletedAt || note.version <= version) return true;
-    if (!update || note.version !== version + 1) return false;
+    if (!local) return false;
+    if (local.deletedAt || note.version <= local.version) return true;
+    if (!update || note.version !== local.version + 1) return false;
     await receive(db, note, note.version, [update]);
     return true;
   });
@@ -151,6 +161,10 @@ async function send(db: NotesDatabase, api: SyncApi, batch: Parcel[]) {
         await eraseNote(db, id);
         continue;
       }
+      if (result.status === "denied") {
+        await moveEditsToCopy(db, id);
+        continue;
+      }
       await db.updates
         .where("seq")
         .anyOf(seqs.get(id) ?? [])
@@ -164,18 +178,61 @@ async function send(db: NotesDatabase, api: SyncApi, batch: Parcel[]) {
   });
 }
 
+/** For edits made before this device heard that the person may only read. */
+async function moveEditsToCopy(db: NotesDatabase, id: string) {
+  const note = await db.notes.get(id);
+  if (!note) return;
+  const rows = await db.updates.where({ noteId: id }).toArray();
+  const edited = textOf(rows);
+  const allowed = rows.filter(({ pending }) => !pending);
+  await db.updates.bulkDelete(
+    rows.filter(({ pending }) => pending).map(({ seq }) => seq),
+  );
+  await db.notes.update(id, { ...textOf(allowed), role: "viewer" });
+
+  const doc = new Y.Doc();
+  const title = `${edited.title || "Untitled"} (my copy)`;
+  doc.getText("title").insert(0, title);
+  doc.getText("content").insert(0, edited.content);
+  const copyId = crypto.randomUUID();
+  const now = Date.now();
+  await db.updates.add({
+    noteId: copyId,
+    data: Y.encodeStateAsUpdate(doc),
+    pending: 1,
+  });
+  await db.notes.add({
+    id: copyId,
+    title,
+    content: edited.content,
+    createdAt: now,
+    updatedAt: now,
+    version: 0,
+    role: "owner",
+  });
+}
+
 async function receivePage(db: NotesDatabase, api: SyncApi) {
   const since = (await db.meta.get("cursor"))?.value ?? 0;
   const page = await api.changes(since);
   const local = await db.notes.bulkGet(page.notes.map(({ id }) => id));
 
   let wanted: { id: string; after: number }[] = [];
-  for (const [i, { id, version, is_deleted }] of page.notes.entries()) {
-    const note = local[i];
-    if (note?.deletedAt) continue;
+  for (const [i, changed] of page.notes.entries()) {
+    const { id, version, is_deleted } = changed;
+    let note = local[i];
     if (is_deleted) {
-      if (note) await eraseNote(db, id);
-    } else if (version > (note?.version ?? 0)) {
+      if (note && !note.deletedAt) await eraseNote(db, id);
+      continue;
+    }
+    if (note?.deletePending) continue;
+    if (note?.deletedAt) {
+      // They left this note, and came back through a link.
+      await db.notes.delete(id);
+      note = undefined;
+    }
+    if (note) await db.notes.update(id, accessOf(changed));
+    if (version > (note?.version ?? 0)) {
       wanted.push({ id, after: note?.version ?? 0 });
     }
   }
@@ -187,7 +244,8 @@ async function receivePage(db: NotesDatabase, api: SyncApi) {
     if (notes.length === 0) throw new Error("The server sent no notes");
     await db.transaction("rw", db.notes, db.updates, async () => {
       for (const { id, version, updates } of notes) {
-        await receive(db, changed.get(id)!, version, updates);
+        const note = changed.get(id)!;
+        await receive(db, note, version, updates, accessOf(note));
       }
     });
     wanted = wanted.slice(notes.length);
@@ -197,11 +255,18 @@ async function receivePage(db: NotesDatabase, api: SyncApi) {
   return page.has_more;
 }
 
+const accessOf = ({ role, owner_name, is_shared }: ChangedNote): Access => ({
+  role,
+  ownerName: owner_name,
+  isShared: is_shared,
+});
+
 async function receive(
   db: NotesDatabase,
-  { id, created_at, updated_at }: ChangedNote,
+  { id, created_at, updated_at }: NoteStamp,
   version: number,
   updates: string[],
+  access?: Access,
 ) {
   const note = await db.notes.get(id);
   // No updates means it was deleted since, which the next page will say.
@@ -211,13 +276,13 @@ async function receive(
     updates.map((update) => ({ noteId: id, data: fromBase64(update) })),
   );
   const rows = await db.updates.where({ noteId: id }).toArray();
-  const doc = docFrom(rows);
   if (rows.length > FOLD_AFTER) await foldRows(db, rows);
   await db.notes.put({
+    role: "owner",
     ...note,
+    ...access,
     id,
-    title: doc.getText("title").toString(),
-    content: doc.getText("content").toString(),
+    ...textOf(rows),
     createdAt: Date.parse(created_at),
     updatedAt: Math.max(note?.updatedAt ?? 0, Date.parse(updated_at)),
     version,

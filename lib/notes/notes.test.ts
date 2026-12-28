@@ -207,6 +207,7 @@ describe("notes on the device", () => {
         createdAt,
         updatedAt: 0,
         version: 0,
+        role: "owner",
       });
     await add("old", 1);
     await add("new", 2);

@@ -60,19 +60,30 @@ export const useNoteEditor = (
     });
   }
 
-  NoteDocument.open(db, id, {
-    onMerge: mergeAroundCaret,
-    onChange: () => {
-      changes++;
-      triggerRef(note);
-    },
-    onSave: (state) => (saveState.value = state),
-  })
-    .then((opened) => {
-      if (isClosed) opened.close();
-      else note.value = opened;
-    })
-    .catch(() => (hasFailed.value = true));
+  async function open() {
+    try {
+      const opened = await NoteDocument.open(db, id, {
+        onMerge: mergeAroundCaret,
+        onChange: () => {
+          changes++;
+          triggerRef(note);
+        },
+        onSave: (state) => (saveState.value = state),
+      });
+      if (isClosed) return opened.close();
+      note.value?.close();
+      note.value = opened;
+    } catch {
+      hasFailed.value = true;
+    }
+  }
+  void open();
+
+  const isReadOnly = computed(() => record.value?.role === "viewer");
+  // Edits the server refused are still in the open document, so start afresh.
+  watch(isReadOnly, (isNow) => {
+    if (isNow && note.value) void open();
+  });
 
   const subscription = watchNote(db, id).subscribe({
     next: (current) => (record.value = current),
@@ -101,6 +112,8 @@ export const useNoteEditor = (
     /** The server knows the note, so others can have it open too. */
     isOnServer: computed(() => (record.value?.version ?? 0) > 0),
     isDeleted: computed(() => record.value?.deletedAt !== undefined),
+    isReadOnly,
+    role: computed(() => record.value?.role ?? "owner"),
     saveState,
     hasFailed,
   };

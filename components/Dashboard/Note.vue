@@ -24,6 +24,17 @@
         >
           <h4 class="tw-text-brand-primary tw-text-xs">
             {{ new Date(note.createdAt).toDateString() }}
+            <span v-if="note.role !== 'owner'" class="tw-text-slate-300">
+              <v-icon size="14" class="mx-1">mdi-account-multiple</v-icon
+              >{{ note.ownerName }}
+            </span>
+            <v-icon
+              v-else-if="note.isShared"
+              size="14"
+              class="ml-1"
+              aria-label="Shared"
+              >mdi-account-multiple</v-icon
+            >
           </h4>
           <div class="action-btns">
             <v-btn
@@ -31,16 +42,31 @@
               size="x-small"
               variant="text"
               icon
+              :aria-label="note.role === 'viewer' ? 'Open' : 'Edit'"
             >
-              <v-icon small>mdi-pencil</v-icon>
+              <v-icon small>{{
+                note.role === "viewer" ? "mdi-eye" : "mdi-pencil"
+              }}</v-icon>
+            </v-btn>
+            <v-btn
+              @click="$emit('share', note)"
+              size="x-small"
+              variant="text"
+              icon
+              aria-label="Share"
+            >
+              <v-icon small>mdi-share-variant</v-icon>
             </v-btn>
             <v-btn
               @click="$emit('delete', note)"
               size="x-small"
               variant="text"
               icon
+              :aria-label="note.role === 'owner' ? 'Delete' : 'Leave'"
             >
-              <v-icon small>mdi-delete</v-icon>
+              <v-icon small>{{
+                note.role === "owner" ? "mdi-delete" : "mdi-exit-to-app"
+              }}</v-icon>
             </v-btn>
           </div>
         </div>
@@ -57,13 +83,14 @@ defineProps({
   },
 });
 
-const emit = defineEmits(["edit", "delete"]);
+const emit = defineEmits(["edit", "share", "delete"]);
 </script>
 <style lang="scss" scoped>
 .card {
   transition: all 0.3s ease-in-out;
 
-  &:hover .bottom-content .action-btns {
+  &:hover .bottom-content .action-btns,
+  &:focus-within .bottom-content .action-btns {
     opacity: 1;
     transition: all 0.3s ease-in-out;
   }
@@ -73,6 +100,12 @@ const emit = defineEmits(["edit", "delete"]);
       opacity: 0;
       transition: all 0.3s ease-in-out;
     }
+  }
+}
+
+@media (hover: none) {
+  .card .bottom-content .action-btns {
+    opacity: 1;
   }
 }
 </style>

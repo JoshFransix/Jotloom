@@ -1,4 +1,4 @@
-import type { ChangedNote } from "./sync";
+import type { NoteStamp } from "./sync";
 
 export interface Peer {
   id: string;
@@ -8,7 +8,8 @@ export interface Peer {
 
 export type LiveMessage =
   | { type: "ready" | "resync" | "alive" | "closed" }
-  | { type: "change"; note: ChangedNote; update?: string }
+  | { type: "access"; note: string }
+  | { type: "change"; note: NoteStamp; update?: string }
   | { type: "joined" | "left"; note: string; peer: Peer }
   | { type: "cursor"; note: string; peer: Peer; cursor: unknown };
 

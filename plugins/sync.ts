@@ -43,6 +43,7 @@ export default defineNuxtPlugin(() => {
   let owner: string | undefined;
   let loop: SyncLoop | undefined;
   let stopping: Promise<void> | undefined;
+  let refresh = () => Promise.resolve();
   let subscription: Subscription | undefined;
   let stopListening: (() => void) | undefined;
 
@@ -81,14 +82,15 @@ export default defineNuxtPlugin(() => {
 
     const syncAll = () => {
       fullSyncAt = 0;
-      void current.now();
+      return current.now();
     };
+    refresh = syncAll;
     stopListening = live.listen((message) => {
-      if (message.type === "ready" || message.type === "resync") syncAll();
+      if (["ready", "resync", "access"].includes(message.type)) void syncAll();
       if (message.type !== "change") return;
       inTurn(() => receiveChange(db, message.note, message.update)).then(
         (isUpToDate) => {
-          if (!isUpToDate) syncAll();
+          if (!isUpToDate) void syncAll();
         },
         syncAll,
       );
@@ -157,6 +159,9 @@ export default defineNuxtPlugin(() => {
           await loop?.now();
           return owner ? countPending(openNotes(owner)) : 0;
         },
+
+        /** Fetches everything new now, without waiting to hear about it. */
+        refresh: () => refresh(),
 
         /** Ends the session first. Without that, the notes have to stay. */
         async logOut() {

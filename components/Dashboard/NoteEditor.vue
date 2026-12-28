@@ -9,7 +9,7 @@
       class="tw-rounded-xl tw-text-white tw-w-full tw-bg-slate-700 tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm"
     >
       <h1 class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm">
-        {{ isNew ? "Add new note" : "Edit note" }}
+        {{ isReadOnly ? "View note" : isNew ? "Add new note" : "Edit note" }}
       </h1>
       <p
         role="status"
@@ -36,6 +36,7 @@
           ref="titleField"
           v-model="title"
           :disabled="!isReady"
+          :readonly="isReadOnly"
           :autofocus="isNew"
           type="text"
           label="Title"
@@ -46,6 +47,7 @@
             ref="contentField"
             v-model="content"
             :disabled="!isReady"
+            :readonly="isReadOnly"
             persistent-hint
             :hint="
               canDictate ? 'Click the microphone to start or stop speaking' : ''
@@ -78,9 +80,18 @@
         >
           {{ status }}
         </p>
-        <v-btn rounded color="primary" class="mt-4" @click="$emit('close')">
-          Done
-        </v-btn>
+        <div class="mt-4">
+          <v-btn
+            rounded
+            class="mr-3"
+            color="primaryLight"
+            :disabled="!title && !content"
+            @click="$emit('share')"
+          >
+            Share
+          </v-btn>
+          <v-btn rounded color="primary" @click="$emit('close')">Done</v-btn>
+        </div>
       </div>
     </div>
   </v-dialog>
@@ -89,11 +100,12 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from "vue";
 import RemoteCarets from "~/components/Dashboard/RemoteCarets.vue";
+import type { Role } from "~/lib/notes/database";
 import type { Anchor } from "~/lib/notes/document";
 import { colorOf, nameOf } from "~/lib/notes/people";
 
 const props = defineProps<{ noteId: string; isNew: boolean }>();
-const emit = defineEmits<{ close: []; deleted: [] }>();
+const emit = defineEmits<{ close: []; share: []; deleted: [Role] }>();
 
 const { $sync } = useNuxtApp();
 const myId = useAuth().user?.id;
@@ -111,6 +123,8 @@ const {
   isReady,
   isOnServer,
   isDeleted,
+  isReadOnly,
+  role,
   saveState,
   hasFailed,
 } = useNoteEditor(props.noteId, (field) =>
@@ -125,13 +139,14 @@ const { peers, shareCaret } = usePresence(
   () => textarea.value,
 );
 
-watch(isDeleted, () => emit("deleted"));
+watch(isDeleted, () => emit("deleted", role.value));
 
 const isBroken = computed(
   () => hasFailed.value || saveState.value === "failed",
 );
 const status = computed(() => {
   if (hasFailed.value) return "This note could not be opened. Please reload.";
+  if (isReadOnly.value) return "You can read this note, but not edit it";
   if (saveState.value === "failed") {
     return "Not saved. Your device may be out of space.";
   }
@@ -148,6 +163,7 @@ function undoOrRedo(event: KeyboardEvent) {
   const key = event.key.toLowerCase();
   if (key !== "z" && key !== "y") return;
   event.preventDefault();
+  if (isReadOnly.value) return;
   if (key === "y" || event.shiftKey) note.value?.redo();
   else note.value?.undo();
 }
@@ -155,8 +171,9 @@ function undoOrRedo(event: KeyboardEvent) {
 let spokenAt: Anchor;
 let spoken = "";
 const {
-  isSupported: canDictate,
+  isSupported: hasDictation,
   isRecording,
+  stop: stopDictation,
   toggle,
 } = useDictation((text) => {
   const start = note.value?.indexOf("content", spokenAt);
@@ -164,6 +181,11 @@ const {
   const rest = content.value.slice(start + spoken.length);
   content.value = content.value.slice(0, start) + text + rest;
   spoken = text;
+});
+
+const canDictate = computed(() => hasDictation && !isReadOnly.value);
+watch(isReadOnly, (isNow) => {
+  if (isNow) stopDictation();
 });
 
 function toggleDictation() {

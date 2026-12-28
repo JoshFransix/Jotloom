@@ -10,6 +10,14 @@ export function docFrom(rows: NoteUpdate[]) {
   return doc;
 }
 
+export function textOf(rows: NoteUpdate[]) {
+  const doc = docFrom(rows);
+  return {
+    title: doc.getText("title").toString(),
+    content: doc.getText("content").toString(),
+  };
+}
+
 /** Belongs in a transaction. Changes the server has stay apart from the rest. */
 export async function foldRows(db: NotesDatabase, rows: NoteUpdate[]) {
   await db.updates.bulkDelete(rows.map(({ seq }) => seq));

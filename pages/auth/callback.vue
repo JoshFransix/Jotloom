@@ -21,7 +21,7 @@ const { $api } = useNuxtApp();
 onMounted(async () => {
   try {
     await $api.refresh();
-    await navigateTo("/dashboard", { replace: true });
+    await navigateTo(pageAfterLogin(), { replace: true });
   } catch {
     await navigateTo("/auth?login&error=google_failed", { replace: true });
   }

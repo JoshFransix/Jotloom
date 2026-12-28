@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { fromBase64, toBase64 } from "./base64";
-import { NotesDatabase } from "./database";
+import { NotesDatabase, type Role } from "./database";
 import { NoteDocument } from "./document";
 import { FOLD_AFTER } from "./rows";
 import { countPending, deleteNote } from "./store";
@@ -25,6 +25,18 @@ class FakeServer implements SyncApi {
   >();
   private seq = 0;
   readonly pageSize = 2;
+  /** Everyone here is the same person, with the same role. */
+  private access = { role: "owner" as Role, is_shared: false };
+  private hasLeft = false;
+
+  setRole(role: Role) {
+    this.access = { role, is_shared: true };
+    this.notes.forEach((note) => (note.seq = ++this.seq));
+  }
+  setMembership(isMember: boolean) {
+    this.hasLeft = !isMember;
+    this.notes.forEach((note) => (note.seq = ++this.seq));
+  }
 
   push = vi.fn(async (pushed: PushedNote[]) => ({
     results: pushed.map(({ id, created_at, update, deleted }) => {
@@ -35,6 +47,9 @@ class FakeServer implements SyncApi {
           note.seq = ++this.seq;
         }
         return { id, status: "gone" as const };
+      }
+      if (note && this.access.role === "viewer") {
+        return { id, status: "denied" as const };
       }
       const updates = [...(note?.updates ?? []), update!];
       this.notes.set(id, {
@@ -60,7 +75,9 @@ class FakeServer implements SyncApi {
         version: updates.length,
         created_at: createdAt,
         updated_at: createdAt,
-        is_deleted: isDeleted,
+        is_deleted: isDeleted || this.hasLeft,
+        owner_name: "Ada",
+        ...this.access,
       })),
     };
   });
@@ -249,12 +266,24 @@ describe("syncNotes", () => {
     const take = (version: number, update = updates[version - 1]) =>
       receiveChange(laptop, { ...note!, version }, update);
 
+    // An unknown note needs a sync first, to learn who may do what.
+    expect(await take(1)).toBe(false);
+    const times = { createdAt: 0, updatedAt: 0 };
+    await laptop.notes.add({
+      id: "a",
+      title: "",
+      content: "",
+      version: 0,
+      role: "editor",
+      ...times,
+    });
     expect(await take(1)).toBe(true);
     expect(await take(1)).toBe(true);
     expect(await laptop.updates.count()).toBe(1);
     expect(await take(3)).toBe(false);
     expect(await contentOf(laptop, "a")).toBe("one");
     expect(await take(2)).toBe(true);
+    expect((await laptop.notes.get("a"))?.role).toBe("editor");
     expect(await receiveChange(laptop, { ...note!, version: 3 })).toBe(false);
     expect(await take(3)).toBe(true);
     expect(await contentOf(laptop, "a")).toBe("one two three");
@@ -262,6 +291,65 @@ describe("syncNotes", () => {
     await deleteNote(laptop, "a");
     expect(await take(4, updates[0])).toBe(true);
     expect(await laptop.updates.count()).toBe(0);
+  });
+
+  it("learns about roles without new text", async () => {
+    await (await open(phone, "a")).write("x");
+    await syncNotes(phone, server);
+    server.setRole("viewer");
+    await syncNotes(phone, server);
+    expect(await phone.notes.get("a")).toMatchObject({
+      role: "viewer",
+      ownerName: "Ada",
+      isShared: true,
+    });
+    expect(server.pull).not.toHaveBeenCalled();
+    await (await open(phone, "a")).write("not allowed");
+    expect(await countPending(phone)).toBe(0);
+    expect(await contentOf(phone, "a")).toBe("x");
+  });
+
+  it("keeps refused edits in a copy", async () => {
+    const { doc, write } = await open(phone, "a");
+    doc.title = "Plans";
+    await write("theirs");
+    await syncNotes(phone, server);
+    server.setRole("viewer");
+    await write("theirs and mine");
+    await syncNotes(phone, server);
+
+    expect(await phone.notes.get("a")).toMatchObject({
+      title: "Plans",
+      content: "theirs",
+      role: "viewer",
+    });
+    const copy = (await phone.notes.toArray()).find(({ id }) => id !== "a")!;
+    expect(copy).toMatchObject({
+      title: "Plans (my copy)",
+      content: "theirs and mine",
+      role: "owner",
+    });
+    server.setRole("owner");
+    await syncNotes(phone, server);
+    await syncNotes(laptop, server);
+    expect(await contentOf(laptop, copy.id)).toBe("theirs and mine");
+    expect(await contentOf(laptop, "a")).toBe("theirs");
+  });
+
+  it("drops a note on leaving and brings it back on joining again", async () => {
+    await (await open(phone, "a")).write("x");
+    await syncNotes(phone, server);
+    server.setMembership(false);
+    await syncNotes(phone, server);
+    expect(await phone.notes.get("a")).toMatchObject({
+      content: "",
+      deletedAt: expect.any(Number),
+    });
+    server.setMembership(true);
+    await syncNotes(phone, server);
+    const note = await phone.notes.get("a");
+    expect(note).toMatchObject({ content: "x", version: 1 });
+    expect(note?.deletedAt).toBeUndefined();
   });
 
   it("sends notes that were on the device before sync existed", async () => {
@@ -283,6 +371,7 @@ describe("syncNotes", () => {
     old.close();
 
     const upgraded = new NotesDatabase(name);
+    expect((await upgraded.notes.get("a"))?.role).toBe("owner");
     await syncNotes(upgraded, server);
     await syncNotes(laptop, server);
     expect(await contentOf(laptop, "a")).toBe("early");

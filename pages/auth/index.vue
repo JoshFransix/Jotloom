@@ -140,7 +140,7 @@ async function processSignUp(value: any) {
     alertColor.value = "green";
     snackbar.value = true;
     setTimeout(() => {
-      router.push("/dashboard");
+      router.push(pageAfterLogin());
     }, 1000);
   } catch (error: any) {
     authStore.SET_LOADER(false);
@@ -159,7 +159,7 @@ async function processLogin(value: any) {
     alertColor.value = "green";
     snackbar.value = true;
     setTimeout(() => {
-      router.push("/dashboard");
+      router.push(pageAfterLogin());
     }, 1000);
   } catch (error: any) {
     authStore.SET_LOADER(false);

@@ -11,6 +11,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Notes save as you type, with search
 - Notes sync between devices, and edits made offline on both are merged
 - Writing together live, with everyone's cursor in the text
+- Sharing through links, for editing or only reading
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -85,7 +86,8 @@ composables/
   ├── useDictation.ts   # Speech to text
   ├── useNoteEditor.ts  # Fields that save themselves
   ├── useNotes.ts       # The list of notes
-  └── usePresence.ts    # Who else has the note open
+  ├── usePresence.ts    # Who else has the note open
+  └── useSharing.ts     # Members and invite links
 lib/
   ├── api-client.ts     # Requests and session renewal
   └── notes/            # Notes on the device, and syncing them
@@ -153,6 +155,13 @@ A WebSocket brings in changes as they are stored on the server, so another devic
 - Cursors travel over the socket only. They are tied to the characters next to them, so they stay in place while text around them changes.
 - Changes from elsewhere leave your own caret where it was, wait while a keyboard is composing a word, and are left alone by undo.
 - Without the socket the app goes back to checking every 30 seconds.
+
+## Sharing
+
+- The owner of a note turns on a link for editing, for reading, or both. Whoever opens one logs in and joins the note.
+- The secret part of a link comes after the `#`, which browsers never send to the site.
+- Someone who edited offline and was turned into a viewer meanwhile keeps those edits in a copy of their own.
+- Leaving a note, or being removed from it, takes it off all of that person's devices.
 
 ## Contributing
 

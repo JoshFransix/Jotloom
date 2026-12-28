@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 
+export type Role = "owner" | "editor" | "viewer";
+
 /** What the list shows. Everything in it can be rebuilt from the updates. */
 export interface NoteRecord {
   id: string;
@@ -9,6 +11,10 @@ export interface NoteRecord {
   updatedAt: number;
   /** The last server version whose updates are all on this device. */
   version: number;
+  role: Role;
+  ownerName?: string;
+  /** More than one person can open it. */
+  isShared?: boolean;
   /** Deleted notes leave a marker, so other devices can learn about it. */
   deletedAt?: number;
   /** Set until the server knows about the deletion. */
@@ -58,6 +64,10 @@ export class NotesDatabase extends Dexie {
             if (note.deletedAt) note.deletePending = 1;
           });
       });
+
+    this.version(3).upgrade((tx) =>
+      tx.table<NoteRecord>("notes").toCollection().modify({ role: "owner" }),
+    );
 
     // Logging out in another tab removes the database. Without this, the next
     // query here would create it again.

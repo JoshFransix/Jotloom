@@ -1,12 +1,12 @@
 <template>
     <div class="grid-set tw-relative tw-mt-9 tw-grid tw-gap-4 tw-pb-20">
-        <Note v-for="note in allNotes" :key="note.id" @edit="editNote" @delete="deleteNote" :note="note" />
+        <Note v-for="note in allNotes" :key="note.id" @edit="editNote" @share="$emit('share-note', $event)" @delete="deleteNote" :note="note" />
     </div>
 </template>
 <script setup>
 import Note from './Note.vue'
 
-const emit = defineEmits(['save-note', 'delete-note', 'edit-note'])
+const emit = defineEmits(['save-note', 'delete-note', 'edit-note', 'share-note'])
 
 defineProps({
     allNotes: {
