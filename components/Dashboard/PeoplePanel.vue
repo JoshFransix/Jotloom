@@ -1,9 +1,9 @@
 <template>
   <div>
-    <p v-if="problem" role="alert" class="tw-mb-4 tw-text-sm tw-text-red-300">
+    <p v-if="problem" role="alert" class="tw-mb-4 tw-text-sm tw-text-removed">
       {{ problem }}
     </p>
-    <p v-if="!isOnServer" class="tw-text-sm tw-text-slate-300">
+    <p v-if="!isOnServer" class="tw-text-sm tw-text-muted">
       You can invite people as soon as this note is saved to your account.
     </p>
     <v-skeleton-loader
@@ -14,7 +14,7 @@
 
     <Transition name="rise">
       <div v-if="overview">
-        <h3 class="tw-text-xs tw-text-slate-300">In this note</h3>
+        <h3 class="tw-text-xs tw-text-muted">In this note</h3>
         <TransitionGroup tag="ul" name="items" class="tw-relative tw-mt-1">
           <li
             v-for="member in overview.members"
@@ -44,21 +44,17 @@
               <p class="tw-truncate tw-text-sm">
                 {{ member.name }}{{ member.user_id === myId ? " (you)" : "" }}
               </p>
-              <p class="tw-text-xs tw-text-slate-300">
+              <p class="tw-text-xs tw-text-muted">
                 {{ isHere(member) ? "Here now" : roleNames[member.role] }}
               </p>
             </div>
             <template v-if="isOwner && member.role !== 'owner'">
-              <select
-                :value="member.role"
-                :disabled="isBusy"
-                :aria-label="`What ${member.name} can do`"
-                class="tw-rounded tw-bg-brand-raised tw-px-1.5 tw-py-1 tw-text-xs"
+              <RoleMenu
+                :role="member.role"
+                :name="member.name"
+                :is-busy="isBusy"
                 @change="changeRole(member, $event)"
-              >
-                <option value="editor">Can edit</option>
-                <option value="viewer">Can view</option>
-              </select>
+              />
               <v-btn
                 class="tw--ml-2 tw--mr-2"
                 :icon="
@@ -68,8 +64,15 @@
                 "
                 size="x-small"
                 variant="text"
-                :color="removing === member.user_id ? '#fca5a5' : undefined"
+                :color="
+                  removing === member.user_id ? 'var(--removed)' : undefined
+                "
                 :disabled="isBusy"
+                v-tooltip:bottom="
+                  removing === member.user_id
+                    ? 'Press again to remove'
+                    : 'Remove from this note'
+                "
                 :aria-label="
                   removing === member.user_id
                     ? `Yes, remove ${member.name}`
@@ -81,15 +84,13 @@
           </li>
         </TransitionGroup>
         <Transition name="fade">
-          <p v-if="removing" role="status" class="tw-text-xs tw-text-red-300">
+          <p v-if="removing" role="status" class="tw-text-xs tw-text-removed">
             Press again to remove them from this note.
           </p>
         </Transition>
 
         <template v-if="isOwner">
-          <h3 class="tw-mt-6 tw-text-xs tw-text-slate-300">
-            Invite with a link
-          </h3>
+          <h3 class="tw-mt-6 tw-text-xs tw-text-muted">Invite with a link</h3>
           <div
             v-for="{ role, label } in linkKinds"
             :key="role"
@@ -116,7 +117,7 @@
               </v-btn>
             </Transition>
           </div>
-          <p class="tw-mt-2 tw-text-xs tw-text-slate-300">
+          <p class="tw-mt-2 tw-text-xs tw-text-muted">
             For anyone with a JotLoom account. Turning a link off does not
             remove people who already joined.
           </p>
@@ -127,6 +128,7 @@
 </template>
 
 <script setup lang="ts">
+import RoleMenu from "~/components/Dashboard/RoleMenu.vue";
 import type {
   InvitedRole,
   Member,
@@ -226,10 +228,8 @@ async function copyLink(role: InvitedRole) {
   }
 }
 
-function changeRole({ user_id }: Member, event: Event) {
-  const role = (event.target as HTMLSelectElement).value as InvitedRole;
-  return attempt(() => sharing.setRole(props.noteId, user_id, role));
-}
+const changeRole = ({ user_id }: Member, role: InvitedRole) =>
+  attempt(() => sharing.setRole(props.noteId, user_id, role));
 
 function remove({ user_id }: Member) {
   if (removing.value !== user_id) {

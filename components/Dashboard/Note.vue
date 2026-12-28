@@ -32,6 +32,7 @@
         icon="mdi-share-variant"
         size="x-small"
         variant="text"
+        v-tooltip="'Share'"
         aria-label="Share"
         @click="$emit('share')"
       />
@@ -39,6 +40,7 @@
         :icon="note.role === 'owner' ? 'mdi-delete' : 'mdi-exit-to-app'"
         size="x-small"
         variant="text"
+        v-tooltip="note.role === 'owner' ? 'Delete' : 'Leave'"
         :aria-label="note.role === 'owner' ? 'Delete' : 'Leave'"
         @click="$emit('delete')"
       />
@@ -68,9 +70,9 @@ const preview = computed(
   position: relative;
   width: 100%;
   padding: 13px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #14203b;
+  background: var(--panel);
   transition:
     background-color 0.3s ease-in-out,
     border-color 0.3s ease-in-out;
@@ -78,11 +80,11 @@ const preview = computed(
 
 .card:hover,
 .card.open {
-  background: #1c2b4d;
+  background: var(--raised);
 }
 
 .card.open {
-  border-color: #2fc7de;
+  border-color: var(--accent);
 }
 
 /* The whole card opens the note, without buttons inside of a button. */
@@ -98,7 +100,7 @@ const preview = computed(
 }
 
 .opener:focus-visible::after {
-  outline: 2px solid #2fc7de;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -107,7 +109,7 @@ const preview = computed(
   height: 38px;
   margin: 3px 0 9px;
   overflow: hidden;
-  color: #a3b1c6;
+  color: var(--soft);
   font-size: 12.5px;
   line-height: 19px;
   overflow-wrap: anywhere;
@@ -117,7 +119,7 @@ const preview = computed(
 
 .fact {
   overflow: hidden;
-  color: #a3b1c6;
+  color: var(--soft);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -130,7 +132,7 @@ const preview = computed(
   position: absolute;
   right: 6px;
   bottom: 6px;
-  background: #1c2b4d;
+  background: var(--raised);
   border-radius: 8px;
   opacity: 0;
   transition: opacity 0.3s ease-in-out;
@@ -150,8 +152,8 @@ const preview = computed(
 
 @media (max-width: 767px) {
   .card.open {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: #14203b;
+    border-color: var(--line);
+    background: var(--panel);
   }
 }
 </style>

@@ -6,7 +6,8 @@
 </template>
 <style lang="scss">
 .body {
-    background: #0F172A !important;
+    background: var(--page) !important;
+    color: var(--ink) !important;
 }
 </style>
   

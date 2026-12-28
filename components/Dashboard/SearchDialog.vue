@@ -5,9 +5,9 @@
     max-width="600px"
     @update:model-value="$emit('close')"
   >
-    <div class="tw-overflow-hidden tw-rounded-xl tw-bg-brand-primary-light">
+    <div class="tw-overflow-hidden tw-rounded-xl tw-bg-panel">
       <label class="tw-flex tw-items-center tw-gap-3 tw-px-4">
-        <v-icon color="#a3b1c6">mdi-magnify</v-icon>
+        <v-icon color="var(--soft)">mdi-magnify</v-icon>
         <input
           ref="field"
           v-model="query"
@@ -49,11 +49,11 @@
             <span
               v-for="tag in tagsOf.get(note.id)"
               :key="tag"
-              class="tw-flex-none tw-rounded-full tw-border tw-border-slate-600 tw-px-2 tw-text-[11px] tw-text-slate-300"
+              class="tw-flex-none tw-rounded-full tw-border tw-border-line-strong tw-px-2 tw-text-[11px] tw-text-muted"
               >{{ tag }}</span
             >
           </div>
-          <p class="tw-truncate tw-text-xs tw-text-slate-300">
+          <p class="tw-truncate tw-text-xs tw-text-muted">
             <component
               :is="piece.isMatch ? 'mark' : 'span'"
               v-for="(piece, n) in mark(excerpt(note.content, query), query)"
@@ -64,7 +64,7 @@
         </div>
         <p
           v-if="!found.length"
-          class="tw-py-8 tw-text-center tw-text-sm tw-text-slate-300"
+          class="tw-py-8 tw-text-center tw-text-sm tw-text-muted"
         >
           {{ query.trim() ? "Nothing matches that." : "No notes yet." }}
         </p>
@@ -123,7 +123,7 @@ input {
   min-width: 0;
   height: 56px;
   outline: none;
-  color: #fff;
+  color: var(--ink);
   font-size: 16px;
 }
 
@@ -135,8 +135,8 @@ input::-webkit-search-cancel-button {
   max-height: 50vh;
   padding: 8px;
   overflow-y: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
 }
 
 .result {
@@ -146,12 +146,12 @@ input::-webkit-search-cancel-button {
 }
 
 .result[aria-selected="true"] {
-  background: #1c2b4d;
+  background: var(--raised);
 }
 
 mark {
   border-radius: 3px;
   background: rgba(47, 199, 222, 0.25);
-  color: #a5ecf7;
+  color: var(--marked);
 }
 </style>

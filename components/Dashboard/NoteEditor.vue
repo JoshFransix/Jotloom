@@ -1,23 +1,30 @@
 <template>
   <section aria-label="Note" class="tw-flex tw-h-full tw-flex-col">
-    <header class="bar tw-border-b tw-border-white/10">
+    <header class="bar tw-border-b tw-border-line">
       <v-btn
         class="back"
         icon="mdi-arrow-left"
         size="small"
         variant="text"
+        v-tooltip:bottom="'Back to the list'"
         aria-label="Back to the list"
         @click="$emit('close')"
       />
       <v-menu>
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" class="tw-min-w-0" rounded variant="text">
+          <v-btn
+            v-bind="activator"
+            v-tooltip:bottom="'Move to a folder'"
+            class="tw-min-w-0"
+            rounded
+            variant="text"
+          >
             <v-icon start size="18" :color="folder?.color">mdi-folder</v-icon>
             <span class="folder">{{ folder?.name ?? "No folder" }}</span>
             <v-icon end size="18">mdi-chevron-down</v-icon>
           </v-btn>
         </template>
-        <v-list bg-color="#1c2b4d" density="compact" max-height="320">
+        <v-list bg-color="menu" density="compact" max-height="320">
           <v-list-item
             title="No folder"
             :active="!folder"
@@ -55,7 +62,7 @@
           class="peer"
           size="30"
           :color="colorOf(peer)"
-          :title="nameOf(peer, myId)"
+          v-tooltip:bottom="`${nameOf(peer, myId)} is here`"
           >{{ peer.name[0]?.toUpperCase() }}</v-avatar
         >
       </TransitionGroup>
@@ -71,6 +78,7 @@
         icon="mdi-history"
         size="small"
         variant="text"
+        v-tooltip:bottom="'History'"
         aria-label="History"
         :aria-expanded="openTab === 'history'"
         @click="$emit('history')"
@@ -91,6 +99,7 @@
         size="small"
         variant="text"
         :disabled="!isStored"
+        v-tooltip:bottom="role === 'owner' ? 'Delete note' : 'Leave note'"
         :aria-label="role === 'owner' ? 'Delete note' : 'Leave note'"
         @click="$emit('delete')"
       />
@@ -143,19 +152,19 @@
       </div>
 
       <footer
-        class="bar foot tw-border-t tw-border-white/10"
+        class="bar foot tw-border-t tw-border-line"
         :inert="version !== null"
       >
         <p
           role="status"
           class="saved"
-          :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
+          :class="isBroken ? 'tw-text-removed' : 'tw-text-muted'"
         >
           <Transition name="fade" mode="out-in">
             <span :key="status">{{ status }}</span>
           </Transition>
         </p>
-        <p class="tw-ml-auto tw-flex-none tw-text-slate-300">
+        <p class="tw-ml-auto tw-flex-none tw-text-muted">
           {{ words === 1 ? "1 word" : `${words} words` }}
         </p>
         <v-btn
@@ -164,6 +173,7 @@
           :icon="isRecording ? 'mdi-stop' : 'mdi-microphone'"
           :color="isRecording ? 'red' : 'primaryLight'"
           size="small"
+          v-tooltip:top="isRecording ? 'Stop' : 'Write by speaking'"
           :aria-label="isRecording ? 'Stop speaking' : 'Speak'"
           @click="toggleDictation"
         />
@@ -378,7 +388,9 @@ function toggleDictation() {
   font-size: 12px;
 }
 
-.back {
+/* Wider screens have it next to the note. */
+.back,
+.past {
   display: none;
 }
 
@@ -393,7 +405,7 @@ function toggleDictation() {
 
 .peer {
   margin-left: -8px;
-  border: 2px solid #0f172a;
+  border: 2px solid var(--page);
   color: #0f172a;
   font-size: 13px;
 }
@@ -445,7 +457,7 @@ function toggleDictation() {
   padding-bottom: 40px;
   resize: none;
   outline: none;
-  color: #dbe4f0;
+  color: var(--text);
   font-size: 16px;
   line-height: 1.75;
   overflow-wrap: break-word;
@@ -453,7 +465,7 @@ function toggleDictation() {
 
 .title textarea::placeholder,
 .text::placeholder {
-  color: #7d8ca5;
+  color: var(--placeholder);
 }
 
 .recording {
@@ -480,7 +492,8 @@ function toggleDictation() {
     padding-left: 18px;
   }
 
-  .back {
+  .back,
+  .past {
     display: inline-grid;
   }
 

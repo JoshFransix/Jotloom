@@ -7,6 +7,7 @@
           icon="mdi-menu"
           size="small"
           variant="text"
+          v-tooltip:bottom="'Folders and tags'"
           aria-label="Menu"
           @click="$emit('menu')"
         />
@@ -18,7 +19,7 @@
       </div>
       <p
         role="status"
-        class="sync tw-mt-1 tw-min-h-[1rem] tw-text-xs tw-text-slate-300"
+        class="sync tw-mt-1 tw-min-h-[1rem] tw-text-xs tw-text-muted"
       >
         <Transition name="fade" mode="out-in">
           <span :key="syncText">{{ syncText }}</span>
@@ -32,7 +33,7 @@
     </header>
 
     <div
-      class="tw-flex tw-justify-between tw-gap-3 tw-px-4 tw-pb-1.5 tw-text-xs tw-text-slate-300"
+      class="tw-flex tw-justify-between tw-gap-3 tw-px-4 tw-pb-1.5 tw-text-xs tw-text-muted"
     >
       <h2 class="tw-truncate">{{ heading }}</h2>
       <span class="tw-flex-none">{{
@@ -69,7 +70,7 @@
         </TransitionGroup>
         <p
           v-if="!notes.length"
-          class="tw-px-4 tw-py-8 tw-text-center tw-text-sm tw-text-slate-300"
+          class="tw-px-4 tw-py-8 tw-text-center tw-text-sm tw-text-muted"
         >
           No notes here yet.
         </p>
@@ -160,25 +161,25 @@ onBeforeUnmount(() => observer?.disconnect());
   margin-top: 16px;
   padding: 0 14px;
   border-radius: 99px;
-  background: #14203b;
-  color: #a3b1c6;
+  background: var(--panel);
+  color: var(--soft);
   font-size: 14px;
   transition: background-color 0.2s;
 }
 
 .find:hover {
-  background: #1c2b4d;
+  background: var(--raised);
 }
 
 .find:focus-visible {
-  outline: 2px solid #2fc7de;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 kbd {
   margin-left: auto;
   padding: 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--line);
   border-radius: 5px;
   font: inherit;
   font-size: 11px;

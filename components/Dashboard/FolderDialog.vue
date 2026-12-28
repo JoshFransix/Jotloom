@@ -5,7 +5,7 @@
     @update:model-value="$emit('close')"
   >
     <form
-      class="tw-w-full tw-rounded-xl tw-bg-slate-700 tw-px-6 tw-py-10 tw-text-white"
+      class="tw-w-full tw-rounded-xl tw-bg-dialog tw-px-6 tw-py-10 tw-text-ink"
       @submit.prevent="save"
     >
       <h1 class="fira tw-text-center tw-text-xl tw-font-semibold">
@@ -101,7 +101,7 @@ function save() {
 }
 
 .swatch:has(input:focus-visible) {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 

@@ -8,7 +8,7 @@
         class="tw-min-w-0 tw-flex-1 tw-outline-none"
       >
         <span class="tw-font-semibold">{{ dateOf(version.time) }}</span>
-        <span class="tw-ml-2 tw-text-slate-300">{{
+        <span class="tw-ml-2 tw-text-muted">{{
           authorsOf(version, myId)
         }}</span>
       </p>
@@ -47,7 +47,7 @@
 
     <footer class="actions">
       <Transition name="fade">
-        <p v-if="problem" role="alert" class="tw-w-full tw-text-red-300">
+        <p v-if="problem" role="alert" class="tw-w-full tw-text-removed">
           {{ problem }}
         </p>
       </Transition>
@@ -108,7 +108,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
 .version {
   display: flex;
   flex-direction: column;
-  background: #0f172a;
+  background: var(--page);
 }
 
 .about {
@@ -118,7 +118,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
   gap: 10px;
   min-height: 52px;
   padding: 6px 20px;
-  background: #14203b;
+  background: var(--panel);
   font-size: 13px;
 }
 
@@ -146,7 +146,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
 }
 
 .text {
-  color: #dbe4f0;
+  color: var(--text);
   font-size: 16px;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -154,15 +154,15 @@ onMounted(() => heading.value?.focus({ preventScroll: true }));
 
 ins {
   border-radius: 3px;
-  background: rgba(74, 222, 128, 0.18);
-  color: #bbf7d0;
+  background: var(--added-fill);
+  color: var(--added-text);
   text-decoration: none;
 }
 
 del {
   border-radius: 3px;
-  background: rgba(248, 113, 113, 0.16);
-  color: #fca5a5;
+  background: var(--removed-fill);
+  color: var(--removed-text);
 }
 
 .actions {
@@ -173,7 +173,7 @@ del {
   justify-content: flex-end;
   gap: 10px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--line);
   font-size: 13px;
 }
 

@@ -15,21 +15,51 @@
     >
       {{ tag }}
     </v-chip>
-    <input
-      v-if="isAdding"
-      key="input"
-      ref="field"
-      v-model="text"
-      class="tw-w-32 tw-rounded-full tw-border tw-border-brand-primary tw-px-3 tw-text-xs"
-      aria-label="New tag"
-      placeholder="New tag"
-      list="known-tags"
-      :maxlength="MAX_TAG"
-      @keydown.enter.prevent="add"
-      @keydown="addAtComma"
-      @keydown.esc.stop="stop"
-      @blur="finish"
-    />
+    <span v-if="isAdding" key="input" class="tw-relative">
+      <input
+        ref="field"
+        v-model="text"
+        class="tw-w-40 tw-rounded-full tw-border tw-border-brand-primary tw-px-3 tw-text-xs"
+        role="combobox"
+        aria-label="New tag"
+        aria-controls="known-tags"
+        :aria-expanded="known.length > 0"
+        :aria-activedescendant="
+          known[chosen] ? `known-tag-${chosen}` : undefined
+        "
+        placeholder="New tag"
+        autocomplete="off"
+        :maxlength="MAX_TAG"
+        @keydown.enter.prevent="add(known[chosen])"
+        @keydown.down.prevent="move(1)"
+        @keydown.up.prevent="move(-1)"
+        @keydown="addAtComma"
+        @keydown.esc.stop="stop"
+        @blur="finish"
+      />
+      <Transition name="rise">
+        <ul
+          v-show="known.length"
+          id="known-tags"
+          role="listbox"
+          aria-label="Your tags"
+          class="known"
+        >
+          <li
+            v-for="(tag, i) in known"
+            :id="`known-tag-${i}`"
+            :key="tag"
+            role="option"
+            :aria-selected="i === chosen"
+            @pointermove="chosen = i"
+            @pointerdown.prevent
+            @click="add(tag)"
+          >
+            {{ tag }}
+          </li>
+        </ul>
+      </Transition>
+    </span>
     <v-chip
       v-else
       key="add"
@@ -42,9 +72,6 @@
     >
       Tag
     </v-chip>
-    <datalist id="known-tags" key="known">
-      <option v-for="tag in others" :key="tag" :value="tag"></option>
-    </datalist>
   </TransitionGroup>
 </template>
 
@@ -55,14 +82,30 @@ const props = defineProps<{ noteId: string }>();
 
 const { tagsOf, organize } = useLibrary();
 const tags = computed(() => tagsOf.value.get(props.noteId) ?? []);
-const others = computed(() =>
-  [...new Set([...tagsOf.value.values()].flat())].filter(
-    (tag) => !tags.value.includes(tag),
-  ),
-);
 
 const isAdding = ref(false);
 const text = ref("");
+/** Tags from other notes that fit what is typed. */
+const known = computed(() => {
+  const typed = text.value.trim().toLowerCase();
+  return [...new Set([...tagsOf.value.values()].flat())]
+    .filter(
+      (tag) => !tags.value.includes(tag) && tag.toLowerCase().includes(typed),
+    )
+    .sort()
+    .slice(0, 6);
+});
+const chosen = ref(-1);
+watch(text, () => (chosen.value = -1));
+
+function move(by: number) {
+  const count = known.value.length;
+  if (count === 0) return;
+  chosen.value =
+    chosen.value < 0 && by < 0
+      ? count - 1
+      : (chosen.value + by + count) % count;
+}
 const field = ref<HTMLInputElement>();
 
 async function start() {
@@ -72,10 +115,11 @@ async function start() {
 }
 
 /** Leaves the field open for the next one. */
-function add() {
-  if (!text.value.trim()) return stop();
-  organize((library) => library.addTag(props.noteId, text.value));
+function add(tag = text.value) {
+  if (!tag.trim()) return stop();
+  organize((library) => library.addTag(props.noteId, tag));
   text.value = "";
+  chosen.value = -1;
 }
 
 function addAtComma(event: KeyboardEvent) {
@@ -101,12 +145,40 @@ input {
   outline: none;
 }
 
+.known {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  font-size: 12.5px;
+}
+
+.known li {
+  padding: 7px 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.known li[aria-selected="true"] {
+  background: var(--page);
+  color: var(--accent);
+}
+
 .v-chip {
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #dbe4f0;
+  border-color: var(--line-strong);
+  color: var(--text);
 }
 
 .add-tag {
-  color: #a3b1c6;
+  color: var(--soft);
 }
 </style>

@@ -1,11 +1,11 @@
 <template>
   <div>
     <div
-      class="workspace tw-text-white"
+      class="workspace tw-text-ink"
       :class="{ 'is-reading': openId, 'has-menu': isMenuOpen }"
     >
       <SideNav
-        class="nav tw-bg-brand-primary-light"
+        class="nav tw-bg-panel"
         :view="view"
         :tag="tag"
         :tags="tags"
@@ -67,7 +67,7 @@
                   : "Start your first note"
               }}
             </h2>
-            <p class="tw-mt-2 tw-text-sm tw-text-slate-300">
+            <p class="tw-mt-2 tw-text-sm tw-text-muted">
               Everything you write is saved on this device first, so you can
               keep going without a connection.
             </p>
@@ -82,10 +82,14 @@
           @click="closeOverlays"
         ></div>
       </Transition>
-      <aside
-        class="side tw-bg-brand-primary-light"
-        :class="{ open: isPanelVisible }"
-      >
+      <PanelRail
+        class="rail"
+        :class="{ away: !openId || (isPanelOpen && isWide) }"
+        :open-tab="isPanelVisible ? panelTab : null"
+        :can-see-history="canSeeHistory"
+        @open="togglePanel"
+      />
+      <aside class="side tw-bg-panel" :class="{ open: isPanelVisible }">
         <Transition name="fade" mode="out-in">
           <SidePanel
             v-if="isPanelVisible"
@@ -165,6 +169,7 @@ import ConfirmDialog from "~/components/Dashboard/ConfirmDialog.vue";
 import FolderDialog from "~/components/Dashboard/FolderDialog.vue";
 import NoteEditor from "~/components/Dashboard/NoteEditor.vue";
 import NoteList from "~/components/Dashboard/NoteList.vue";
+import PanelRail from "~/components/Dashboard/PanelRail.vue";
 import SearchDialog from "~/components/Dashboard/SearchDialog.vue";
 import SidePanel, { type PanelTab } from "~/components/Dashboard/SidePanel.vue";
 import Logout from "~/components/Logout.vue";
@@ -471,7 +476,7 @@ const syncText = computed(() => {
   inset: 0;
   display: flex;
   overflow: hidden;
-  background: #0f172a;
+  background: var(--page);
 }
 
 .nav {
@@ -483,7 +488,7 @@ const syncText = computed(() => {
   position: relative;
   flex: none;
   width: 312px;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid var(--line);
 }
 
 .main {
@@ -495,6 +500,19 @@ const syncText = computed(() => {
 
 .main > * {
   width: 100%;
+}
+
+.rail {
+  flex: none;
+  width: 73px;
+  transition:
+    margin-right 0.35s var(--glide),
+    visibility 0.35s;
+}
+
+.rail.away {
+  margin-right: -73px;
+  visibility: hidden;
 }
 
 .side {
@@ -575,7 +593,7 @@ const syncText = computed(() => {
   }
 
   .main {
-    background: #0f172a;
+    background: var(--page);
     transform: translateX(100%);
     visibility: hidden;
   }
@@ -595,7 +613,8 @@ const syncText = computed(() => {
     transition: opacity 0.35s step-end;
   }
 
-  .nothing-open {
+  .nothing-open,
+  .workspace > .rail {
     display: none;
   }
 
