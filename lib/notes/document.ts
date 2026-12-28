@@ -70,6 +70,16 @@ export class NoteDocument {
     applyEdit(this.texts.content, value);
   }
 
+  /** For documents that hold more than text. */
+  map<T>(name: string) {
+    return this.doc.getMap<T>(name);
+  }
+
+  /** Saves several changes as one. */
+  together(change: () => void) {
+    this.doc.transact(change);
+  }
+
   undo() {
     this.merge(() => this.history.undo());
   }

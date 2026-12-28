@@ -196,16 +196,16 @@ describe("notes on the device", () => {
     expect(reopened.content).toBe("lost and found");
   });
 
-  it("lists newest first and hides deleted notes", async () => {
+  it("lists the last edited first and hides deleted notes", async () => {
     let list: NoteRecord[] = [];
     const subscription = watchNotes(db).subscribe((notes) => (list = notes));
-    const add = (id: string, createdAt: number) =>
+    const add = (id: string, updatedAt: number) =>
       db.notes.add({
         id,
         title: id,
         content: "",
-        createdAt,
-        updatedAt: 0,
+        createdAt: 0,
+        updatedAt,
         version: 0,
         role: "owner",
       });

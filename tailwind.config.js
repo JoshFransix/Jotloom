@@ -37,7 +37,8 @@ module.exports = {
       colors: {
         brand: {
           primary: '#2fc7de',
-          'primary-light': '#14203b'
+          'primary-light': '#14203b',
+          raised: '#1c2b4d',
         },
       },
     },

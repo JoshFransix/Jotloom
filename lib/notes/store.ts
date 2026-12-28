@@ -18,14 +18,13 @@ export async function removeNotesFromDevice(userId: string) {
   open.delete(userId);
 }
 
-/** Newest first, and again whenever something changes in any tab. */
+/** Last edited first, and again whenever something changes in any tab. */
 export const watchNotes = (db: NotesDatabase) =>
   liveQuery(() =>
     db.notes
-      .orderBy("createdAt")
-      .reverse()
       .filter(({ deletedAt }) => !deletedAt)
-      .toArray(),
+      .reverse()
+      .sortBy("updatedAt"),
   );
 
 export const watchNote = (db: NotesDatabase, id: string) =>
