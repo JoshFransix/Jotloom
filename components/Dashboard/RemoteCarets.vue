@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="layer" aria-hidden="true" :style="layer">
-    <template v-for="{ id, color, name, place } in shown" :key="id">
+    <template v-for="{ id, color, name, place, isNearEnd } in shown" :key="id">
       <span
         v-for="(box, i) in place.selection"
         :key="i"
@@ -15,7 +15,10 @@
         <span
           :key="`${place.caret.left} ${place.caret.top}`"
           class="name"
-          :class="{ below: place.caret.top < 18 }"
+          :class="{
+            below: place.caret.top < 18,
+            leftward: isNearEnd,
+          }"
           :style="{ background: color }"
           >{{ name }}</span
         >
@@ -43,6 +46,8 @@ interface Shown {
   color: string;
   name: string;
   place: CaretPlace;
+  /** Too close to the right edge for the name to fit. */
+  isNearEnd: boolean;
 }
 
 const myId = useAuth().user?.id;
@@ -87,11 +92,13 @@ function draw() {
   shown.value = props.peers.flatMap((peer) => {
     const range = rangeOf(peer);
     if (!range) return [];
+    const place = locate(area, ...range);
     return {
       id: peer.id,
       color: colorOf(peer),
       name: nameOf(peer, myId),
-      place: locate(area, ...range),
+      place,
+      isNearEnd: place.caret.left > area.clientWidth / 2,
     };
   });
 }
@@ -159,6 +166,11 @@ onBeforeUnmount(() => {
 .name.below {
   top: 100%;
   bottom: auto;
+}
+
+.name.leftward {
+  right: 0;
+  left: auto;
 }
 
 @keyframes fade {

@@ -13,8 +13,8 @@ export type Field = "title" | "content";
 export type Anchor = Y.RelativePosition;
 
 interface Listeners {
-  /** The fields are about to change by something other than typing. */
-  onBeforeMerge?: () => void;
+  /** Wraps every change to the fields that is not typing. It may do nothing. */
+  onMerge?: (merge: () => void) => void;
   onChange: () => void;
   onSave: (state: SaveState) => void;
 }
@@ -71,13 +71,11 @@ export class NoteDocument {
   }
 
   undo() {
-    this.listeners.onBeforeMerge?.();
-    this.history.undo();
+    this.merge(() => this.history.undo());
   }
 
   redo() {
-    this.listeners.onBeforeMerge?.();
-    this.history.redo();
+    this.merge(() => this.history.redo());
   }
 
   anchorAt(field: Field, index: number): Anchor {
@@ -123,11 +121,17 @@ export class NoteDocument {
 
   private receive(rows: NoteUpdate[]) {
     if (this.isHeld || rows.length === 0) return;
-    this.listeners.onBeforeMerge?.();
-    for (const { seq, data } of rows) {
-      Y.applyUpdate(this.doc, data, STORED);
-      this.lastSeq = Math.max(this.lastSeq, seq);
-    }
+    this.merge(() => {
+      for (const { seq, data } of rows) {
+        Y.applyUpdate(this.doc, data, STORED);
+        this.lastSeq = Math.max(this.lastSeq, seq);
+      }
+    });
+  }
+
+  private merge(change: () => void) {
+    if (this.listeners.onMerge) this.listeners.onMerge(change);
+    else change();
   }
 
   private load() {

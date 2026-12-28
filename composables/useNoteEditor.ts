@@ -20,24 +20,23 @@ export const useNoteEditor = (
   const saveState = ref<SaveState>("saved");
   const hasFailed = ref(false);
   let isClosed = false;
-  let restoreCaret: (() => void) | undefined;
+  let changes = 0;
+  let isRestoring = false;
 
-  /** Browsers move the caret to the end when a field gets new text. */
-  function keepCaret() {
-    if (restoreCaret) return;
+  function caret() {
     const field = (["title", "content"] as const).find(
       (name) => elementOf(name) === document.activeElement,
     );
     const element = field && elementOf(field);
     const opened = note.value;
-    if (!element || !opened) return;
+    if (!element || !opened) return null;
 
-    const { selectionStart, selectionEnd, selectionDirection } = element;
-    const { scrollTop } = element;
+    const { selectionStart, selectionEnd, selectionDirection, scrollTop } =
+      element;
     const start = opened.anchorAt(field, selectionStart ?? 0);
     const end = opened.anchorAt(field, selectionEnd ?? 0);
-    restoreCaret = () => {
-      restoreCaret = undefined;
+    return () => {
+      if (element !== document.activeElement) return;
       element.setSelectionRange(
         opened.indexOf(field, start),
         opened.indexOf(field, end),
@@ -47,11 +46,25 @@ export const useNoteEditor = (
     };
   }
 
+  /** Browsers move the caret to the end when a field gets new text. */
+  function mergeAroundCaret(merge: () => void) {
+    // Until the page has caught up, its caret belongs to the older text.
+    const restore = isRestoring ? null : caret();
+    const before = changes;
+    merge();
+    if (!restore || changes === before) return;
+    isRestoring = true;
+    void nextTick(() => {
+      isRestoring = false;
+      restore();
+    });
+  }
+
   NoteDocument.open(db, id, {
-    onBeforeMerge: keepCaret,
+    onMerge: mergeAroundCaret,
     onChange: () => {
+      changes++;
       triggerRef(note);
-      if (restoreCaret) void nextTick(restoreCaret);
     },
     onSave: (state) => (saveState.value = state),
   })
