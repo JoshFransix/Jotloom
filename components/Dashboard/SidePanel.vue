@@ -1,10 +1,7 @@
 <template>
-  <section
-    aria-label="About this note"
-    class="tw-flex tw-flex-col tw-text-white"
-  >
+  <section aria-label="About this note" class="tw-flex tw-flex-col tw-text-ink">
     <header
-      class="tw-flex tw-min-h-[64px] tw-items-center tw-justify-between tw-border-b tw-border-white/10 tw-pl-2 tw-pr-2"
+      class="tw-flex tw-min-h-[64px] tw-items-center tw-justify-between tw-border-b tw-border-line tw-pl-2 tw-pr-2"
     >
       <v-tabs
         v-if="canSeeHistory"
@@ -28,6 +25,7 @@
         icon="mdi-close"
         size="small"
         variant="text"
+        v-tooltip:bottom="'Close'"
         aria-label="Close"
         @click="$emit('close')"
       />

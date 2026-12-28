@@ -1,0 +1,57 @@
+:root {
+  color-scheme: dark;
+  --page: #0f172a;
+  --panel: #14203b;
+  --raised: #1c2b4d;
+  --dialog: #334155;
+  --ink: #fff;
+  --text: #dbe4f0;
+  --muted: #cbd5e1;
+  --soft: #a3b1c6;
+  --placeholder: #7d8ca5;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.25);
+  --accent-rgb: 47 199 222;
+  --accent: rgb(var(--accent-rgb));
+  --marked: #a5ecf7;
+  --added: #86efac;
+  --added-text: #bbf7d0;
+  --added-fill: rgba(74, 222, 128, 0.18);
+  --removed: #fca5a5;
+  --removed-text: #fca5a5;
+  --removed-fill: rgba(248, 113, 113, 0.16);
+  --shadow: rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f5f8fc;
+  --panel: #fff;
+  --raised: #e6f3f8;
+  --dialog: #fff;
+  --ink: #0f172a;
+  --text: #243247;
+  --muted: #51617a;
+  --soft: #51617a;
+  --placeholder: #66758c;
+  --line: rgba(15, 23, 42, 0.12);
+  --line-strong: rgba(15, 23, 42, 0.3);
+  --accent-rgb: 12 116 135;
+  --marked: #0b5566;
+  --added: #166534;
+  --added-text: #14532d;
+  --added-fill: rgba(34, 197, 94, 0.2);
+  --removed: #b91c1c;
+  --removed-text: #991b1b;
+  --removed-fill: rgba(239, 68, 68, 0.14);
+  --shadow: rgba(15, 23, 42, 0.18);
+
+  // The folder colours are made for a dark background.
+  .mdi-folder {
+    filter: saturate(1.4) brightness(0.82);
+  }
+}
+
+html {
+  background: var(--page);
+}

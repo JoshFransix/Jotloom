@@ -1,9 +1,9 @@
 <template>
   <div
-    class="tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-px-4 tw-text-white"
+    class="tw-flex tw-min-h-screen tw-items-center tw-justify-center tw-px-4 tw-text-ink"
   >
     <main
-      class="tw-w-full tw-max-w-md tw-rounded-xl tw-bg-slate-700 tw-px-6 tw-py-12 tw-text-center"
+      class="tw-w-full tw-max-w-md tw-rounded-xl tw-bg-dialog tw-px-6 tw-py-12 tw-text-center"
     >
       <h1 class="tw-text-xl tw-font-bold">
         Jot<span class="tw-text-brand-primary">Loom</span>
@@ -18,7 +18,7 @@
 
       <template v-else-if="!isLoggedIn">
         <p class="tw-mt-6">Someone shared a note with you.</p>
-        <p class="tw-mt-2 tw-text-sm tw-text-slate-300">
+        <p class="tw-mt-2 tw-text-sm tw-text-muted">
           Log in or create an account to open it.
         </p>
         <div class="tw-mt-8">

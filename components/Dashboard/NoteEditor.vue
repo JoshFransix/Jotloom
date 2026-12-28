@@ -1,23 +1,30 @@
 <template>
   <section aria-label="Note" class="tw-flex tw-h-full tw-flex-col">
-    <header class="bar tw-border-b tw-border-white/10">
+    <header class="bar tw-border-b tw-border-line">
       <v-btn
         class="back"
         icon="mdi-arrow-left"
         size="small"
         variant="text"
+        v-tooltip:bottom="'Back to the list'"
         aria-label="Back to the list"
         @click="$emit('close')"
       />
       <v-menu>
         <template #activator="{ props: activator }">
-          <v-btn v-bind="activator" class="tw-min-w-0" rounded variant="text">
+          <v-btn
+            v-bind="activator"
+            v-tooltip:bottom="'Move to a folder'"
+            class="tw-min-w-0"
+            rounded
+            variant="text"
+          >
             <v-icon start size="18" :color="folder?.color">mdi-folder</v-icon>
             <span class="folder">{{ folder?.name ?? "No folder" }}</span>
             <v-icon end size="18">mdi-chevron-down</v-icon>
           </v-btn>
         </template>
-        <v-list bg-color="#1c2b4d" density="compact" max-height="320">
+        <v-list bg-color="menu" density="compact" max-height="320">
           <v-list-item
             title="No folder"
             :active="!folder"
@@ -55,7 +62,7 @@
           class="peer"
           size="30"
           :color="colorOf(peer)"
-          :title="nameOf(peer, myId)"
+          v-tooltip:bottom="`${nameOf(peer, myId)} is here`"
           >{{ peer.name[0]?.toUpperCase() }}</v-avatar
         >
       </TransitionGroup>
@@ -71,6 +78,7 @@
         icon="mdi-history"
         size="small"
         variant="text"
+        v-tooltip:bottom="'History'"
         aria-label="History"
         :aria-expanded="openTab === 'history'"
         @click="$emit('history')"
@@ -91,6 +99,7 @@
         size="small"
         variant="text"
         :disabled="!isStored"
+        v-tooltip:bottom="role === 'owner' ? 'Delete note' : 'Leave note'"
         :aria-label="role === 'owner' ? 'Delete note' : 'Leave note'"
         @click="$emit('delete')"
       />
@@ -104,18 +113,21 @@
         @compositionend="note?.release()"
         @keydown="undoOrRedo"
       >
-        <input
-          ref="titleField"
-          v-model="title"
-          class="title sheet"
-          :disabled="!isReady"
-          :readonly="isReadOnly"
-          aria-label="Title"
-          placeholder="Title"
-          maxlength="200"
-          autocomplete="off"
-          @keydown.enter.prevent="textarea?.focus()"
-        />
+        <div class="title sheet" :data-text="title">
+          <textarea
+            ref="titleField"
+            v-model="titleLine"
+            rows="1"
+            :disabled="!isReady"
+            :readonly="isReadOnly"
+            aria-label="Title"
+            placeholder="Title"
+            maxlength="200"
+            autocomplete="off"
+            enterkeyhint="next"
+            @beforeinput="leaveTitle"
+          ></textarea>
+        </div>
         <TagEditor
           class="sheet tw-flex-none tw-pb-5 tw-pt-2"
           :note-id="noteId"
@@ -140,19 +152,19 @@
       </div>
 
       <footer
-        class="bar foot tw-border-t tw-border-white/10"
+        class="bar foot tw-border-t tw-border-line"
         :inert="version !== null"
       >
         <p
           role="status"
           class="saved"
-          :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
+          :class="isBroken ? 'tw-text-removed' : 'tw-text-muted'"
         >
           <Transition name="fade" mode="out-in">
             <span :key="status">{{ status }}</span>
           </Transition>
         </p>
-        <p class="tw-ml-auto tw-flex-none tw-text-slate-300">
+        <p class="tw-ml-auto tw-flex-none tw-text-muted">
           {{ words === 1 ? "1 word" : `${words} words` }}
         </p>
         <v-btn
@@ -161,6 +173,7 @@
           :icon="isRecording ? 'mdi-stop' : 'mdi-microphone'"
           :color="isRecording ? 'red' : 'primaryLight'"
           size="small"
+          v-tooltip:top="isRecording ? 'Stop' : 'Write by speaking'"
           :aria-label="isRecording ? 'Stop speaking' : 'Speak'"
           @click="toggleDictation"
         />
@@ -216,7 +229,7 @@ const folder = computed(() => folderOf.value.get(props.noteId));
 const moveTo = (id: string | null) =>
   organize((library) => library.move(props.noteId, id));
 
-const titleField = ref<HTMLInputElement | null>(null);
+const titleField = ref<HTMLTextAreaElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
 
 const {
@@ -251,6 +264,18 @@ watch(
   },
   { flush: "post" },
 );
+
+/** The title wraps, but has no line breaks of its own. */
+const titleLine = computed({
+  get: () => title.value,
+  set: (text) => (title.value = text.replace(/\n+/g, " ")),
+});
+
+function leaveTitle(event: Event) {
+  if ((event as InputEvent).inputType !== "insertLineBreak") return;
+  event.preventDefault();
+  textarea.value?.focus();
+}
 
 const words = computed(() => content.value.match(/\S+/g)?.length ?? 0);
 
@@ -363,7 +388,9 @@ function toggleDictation() {
   font-size: 12px;
 }
 
-.back {
+/* Wider screens have it next to the note. */
+.back,
+.past {
   display: none;
 }
 
@@ -378,7 +405,7 @@ function toggleDictation() {
 
 .peer {
   margin-left: -8px;
-  border: 2px solid #0f172a;
+  border: 2px solid var(--page);
   color: #0f172a;
   font-size: 13px;
 }
@@ -390,13 +417,38 @@ function toggleDictation() {
   padding-left: max(32px, 50% - 348px);
 }
 
+/* An invisible copy of the title behind the field gives it its height. */
 .title {
+  display: grid;
   flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 40%;
   padding-top: 32px;
-  outline: none;
+  overflow-y: auto;
   font-size: 28px;
   font-weight: 600;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+}
+
+.title::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+
+.title textarea,
+.title::after {
+  grid-area: 1 / 1;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.title textarea {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  outline: none;
+  font: inherit;
 }
 
 .text {
@@ -405,15 +457,15 @@ function toggleDictation() {
   padding-bottom: 40px;
   resize: none;
   outline: none;
-  color: #dbe4f0;
+  color: var(--text);
   font-size: 16px;
   line-height: 1.75;
   overflow-wrap: break-word;
 }
 
-.title::placeholder,
+.title textarea::placeholder,
 .text::placeholder {
-  color: #7d8ca5;
+  color: var(--placeholder);
 }
 
 .recording {
@@ -440,7 +492,8 @@ function toggleDictation() {
     padding-left: 18px;
   }
 
-  .back {
+  .back,
+  .past {
     display: inline-grid;
   }
 

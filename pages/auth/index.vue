@@ -32,7 +32,7 @@
     </div>
 
     <div
-      class="right tw-select-none tw-pointer-events-none tw-bg-brand-primary tw-flex tw-justify-center tw-items-center tw-h-full"
+      class="right tw-select-none tw-pointer-events-none tw-bg-[#2fc7de] tw-flex tw-justify-center tw-items-center tw-h-full"
     >
       <!-- <landing-image class="tw-w-1/2 tw-h-1/2" /> -->
       <v-slide-x-reverse-transition leave-absolute hide-on-leave>
@@ -57,6 +57,9 @@
         <v-icon color="primary">mdi-arrow-left</v-icon>
         <v-tooltip activator="parent" location="bottom">Back to home</v-tooltip>
       </v-btn>
+    </div>
+    <div class="tw-absolute tw-left-24 tw-top-9">
+      <ThemeToggle />
     </div>
 
     <v-snackbar
@@ -188,7 +191,7 @@ const toSignUp = () => {
   .left {
     width: 50vw;
     transition: all 0.3s ease-in-out;
-    color: #fff;
+    color: var(--ink);
     .logo {
       user-select: none;
       pointer-events: none;

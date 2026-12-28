@@ -10,7 +10,7 @@
         class="tw-pt-32 tw-h-screen sm:tw-h-[80vh] sm:tw-pt-44"
       >
         <div
-          class="tw-flex tw-text-white tw-flex-col tw-items-center tw-justify-center"
+          class="tw-flex tw-text-ink tw-flex-col tw-items-center tw-justify-center"
         >
           <h1
             data-aos="fade-up"
@@ -44,7 +44,7 @@
 
       <section id="about" class="tw-pt-[10rem]">
         <div
-          class="tw-w-11/12 tw-grid tw-grid-cols-2 tw-gap-x-8 tw-mt-[2rem] tw-text-white tw-p-8 tw-mx-auto tw-bg-[#14203b] tw-rounded-xl tw-h-[500px] md:tw-grid-cols-1"
+          class="tw-w-11/12 tw-grid tw-grid-cols-2 tw-gap-x-8 tw-mt-[2rem] tw-text-ink tw-p-8 tw-mx-auto tw-bg-panel tw-rounded-xl tw-h-[500px] md:tw-grid-cols-1"
         >
           <div
             data-aos="fade-up-right"
@@ -87,7 +87,7 @@
           >
             Features
           </h3>
-          <h1 class="tw-text-3xl tw-text-white md:tw-text-xl">
+          <h1 class="tw-text-3xl tw-text-ink md:tw-text-xl">
             <span class="tw-text-brand-primary">J</span>otloom's<span
               class="tw-text-brand-primary"
             >
@@ -95,7 +95,7 @@
             >eatures
           </h1>
           <div
-            class="grid tw-mt-8 tw-grid tw-grid-cols-3 tw-gap-4 tw-text-white"
+            class="grid tw-mt-8 tw-grid tw-grid-cols-3 tw-gap-4 tw-text-ink"
           >
             <div
               data-aos="zoom-out-down"
@@ -103,7 +103,7 @@
               data-aos-easing="linear"
               v-for="(item, i) in features"
               :key="i"
-              class="card tw-p-8 tw-outline-offset-[0.1px] tw-outline-brand-primary/75 tw-w-full tw-bg-[#14203B] tw-border-[0.1px] tw-border-[rgba(255,255,255,0.1)] hover:tw-border-brand-primary"
+              class="card tw-p-8 tw-outline-offset-[0.1px] tw-outline-brand-primary/75 tw-w-full tw-bg-panel tw-border-[0.1px] tw-border-line hover:tw-border-brand-primary"
             >
               <cross-platform
                 v-if="i == 0"
@@ -118,7 +118,7 @@
                 class="tw-mx-auto tw-w-[200px]"
               />
               <h1 class="tw-mb-5 tw-mt-6">{{ item.title }}</h1>
-              <p class="tw-text-[#ccc] tw-leading-[1.7rem] tw-text-sm">
+              <p class="tw-text-muted tw-leading-[1.7rem] tw-text-sm">
                 {{ item.text }}
               </p>
             </div>
@@ -128,7 +128,7 @@
 
       <section id="contact" class="tw-pt-[10rem] tw-pb-[4rem]">
         <div
-          class="tw-w-7/12 tw-text-center tw-mt-[2rem] tw-text-white tw-p-8 tw-mx-auto tw-shadow-xl tw-outline-offset-[0.1px] tw-outline-brand-primary/75 tw-rounded-xl tw-h-[500px] lg:tw-w-11/12"
+          class="tw-w-7/12 tw-text-center tw-mt-[2rem] tw-text-ink tw-p-8 tw-mx-auto tw-shadow-xl tw-outline-offset-[0.1px] tw-outline-brand-primary/75 tw-rounded-xl tw-h-[500px] lg:tw-w-11/12"
         >
           <div
             data-aos="zoom-in-down"
@@ -139,7 +139,7 @@
             <h3 class="tw-text-brand-primary tw-text-sm tw-mb-2 fira">
               Contact us
             </h3>
-            <h1 class="tw-mb-8 tw-text-2xl tw-text-white md:tw-text-xl">
+            <h1 class="tw-mb-8 tw-text-2xl tw-text-ink md:tw-text-xl">
               <span class="tw-text-brand-primary">L</span>eave a<span
                 class="tw-text-brand-primary"
               >
@@ -153,7 +153,6 @@
                 name="name"
                 :rules="nameRules"
                 v-model="fullName"
-                base-color="white"
                 rounded
                 bg-color="rgba(0,0,0,0.01)"
                 color="primary"
@@ -168,7 +167,6 @@
                 rounded
                 clearable
                 bg-color="rgba(0,0,0,0.01)"
-                base-color="white"
                 variant="outlined"
                 color="primary"
                 label="Email"
@@ -184,7 +182,6 @@
                 cols="6"
                 rounded
                 bg-color="rgba(0,0,0,0.01)"
-                base-color="white"
                 variant="outlined"
                 color="primary"
                 name="message"
@@ -221,7 +218,7 @@
 
       <footer id="footer">
         <div
-          class="tw-mx-auto tw-transition-all tw-mt-[9rem] tw-w-full tw-pt-10 tw-pb-4 tw-flex tw-flex-col tw-justify-center tw-items-center tw-bg-[#14203b]"
+          class="tw-mx-auto tw-transition-all tw-mt-[9rem] tw-w-full tw-pt-10 tw-pb-4 tw-flex tw-flex-col tw-justify-center tw-items-center tw-bg-panel"
         >
           <div>
             <a target="_blank" href="https://github.com/joshfransix"
@@ -245,14 +242,14 @@
 
           <div class="tw-mt-4 tw-mb-5 tw-text-sm">
             <a
-              class="tw-text-white tw-transition-all hover:tw-text-brand-primary"
+              class="tw-text-ink tw-transition-all hover:tw-text-brand-primary"
               href="https://github.com/joshfransix"
               >Built with 🚀 by Joshua Fransix</a
             >
           </div>
 
           <!-- <hr class="tw-w-10/12 tw-mt-8 tw-h-1 tw-opacity-30" /> -->
-          <div class="tw-text-gray-500 tw-mt-2 tw-mb-0 tw-text-xs">
+          <div class="tw-text-muted tw-mt-2 tw-mb-0 tw-text-xs">
             &copy; 2023 Jotloom
           </div>
         </div>
@@ -396,7 +393,7 @@ const features = ref([
   border-radius: 12px;
 
   &:hover {
-    box-shadow: 5px 5px 30px rgba(0, 0, 0, 0.7);
+    box-shadow: 5px 5px 30px var(--shadow);
   }
 }
 </style>

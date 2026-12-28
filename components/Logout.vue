@@ -3,16 +3,16 @@
 
         <!-- Logout dialog -->
         <v-dialog persistent v-model="logoutDialog" max-width="500px" scrollable>
-            <div class="tw-rounded-xl tw-text-white tw-w-full tw-bg-slate-700 tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm">
+            <div class="tw-rounded-xl tw-text-ink tw-w-full tw-bg-dialog tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm">
                 <h1 class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm">
                     Logout
                 </h1>
                 <div class="tw-text-center tw-mt-4">
                     <h3 class="tw-text-sm">Are you sure you want to logout?</h3>
-                    <p v-if="unsent" role="alert" class="tw-text-sm tw-mt-3 tw-text-red-300">
+                    <p v-if="unsent" role="alert" class="tw-text-sm tw-mt-3 tw-text-removed">
                         Some of your changes have not reached your account. Logging out now loses them for good.
                     </p>
-                    <p v-else class="tw-text-xs tw-mt-3 tw-text-slate-300">
+                    <p v-else class="tw-text-xs tw-mt-3 tw-text-muted">
                         Your notes are removed from this device and come back when you log in.
                     </p>
                     <div class="tw-mt-8">

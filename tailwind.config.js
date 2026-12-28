@@ -36,10 +36,18 @@ module.exports = {
       },
       colors: {
         brand: {
-          primary: '#2fc7de',
-          'primary-light': '#14203b',
-          raised: '#1c2b4d',
+          primary: 'rgb(var(--accent-rgb) / <alpha-value>)',
         },
+        panel: 'var(--panel)',
+        dialog: 'var(--dialog)',
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        line: {
+          DEFAULT: 'var(--line)',
+          strong: 'var(--line-strong)',
+        },
+        added: 'var(--added)',
+        removed: 'var(--removed)',
       },
     },
   },

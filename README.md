@@ -16,6 +16,7 @@ Notes that work without a connection, sync between devices and let several peopl
 - Writing together live, with everyone's cursor in the text
 - Sharing through links, for editing or only reading
 - Version history, with who changed what and a way back
+- Dark and light mode
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -83,6 +84,7 @@ Or configure it in your hosting platform's environment settings.
 
 ```
 composables/
+  ├── useAppearance.ts  # Dark and light mode
   ├── useAuthApi.ts     # Signing in and out
   ├── useDictation.ts   # Speech to text
   ├── useHistory.ts     # Earlier versions of a note

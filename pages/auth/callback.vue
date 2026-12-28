@@ -6,7 +6,7 @@
         color="primary"
         size="64"
       ></v-progress-circular>
-      <h2 class="tw-text-white tw-mt-4">Signing you in</h2>
+      <h2 class="tw-text-ink tw-mt-4">Signing you in</h2>
     </div>
   </div>
 </template>

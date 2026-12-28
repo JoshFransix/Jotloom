@@ -115,13 +115,13 @@
                   <v-avatar v-else color="primary">{{
                     user?.full_name?.[0]?.toUpperCase() || "U"
                   }}</v-avatar>
-                  <v-icon color="#ddd">mdi-chevron-down</v-icon>
+                  <v-icon color="var(--muted)">mdi-chevron-down</v-icon>
                 </div>
               </template>
               <v-card
                 min-width="300px"
                 ripple
-                color="#14203B"
+                color="surface"
                 border="primary"
                 rounded
               >
@@ -148,6 +148,7 @@
             </v-menu>
           </div>
         </div>
+        <ThemeToggle class="md:tw-ml-auto" />
         <div class="tw-hidden md:tw-block">
           <v-btn @click.stop="drawer = true" size="40" icon>
             <v-icon>mdi-menu</v-icon>
@@ -179,7 +180,7 @@ const logoutActive = (value) => {
   transition: all 0.3s ease-in-out;
 
   &:hover {
-    color: #2fc7de;
+    color: var(--accent);
     transition: all 0.3s ease-in-out;
   }
 }
@@ -191,13 +192,13 @@ const logoutActive = (value) => {
     padding: 6px 12px;
     border-radius: 6px;
     transition: all 0.3s ease-in-out;
-    color: #000;
+    color: var(--ink);
     font-weight: 600;
     width: max-content;
 
     &:hover {
       padding: 6px 16px;
-      color: rgba(34, 42, 43, 0.25);
+      color: var(--accent);
       background: rgba(144, 208, 218, 0.25) !important;
     }
   }
@@ -206,7 +207,7 @@ const logoutActive = (value) => {
     width: max-content;
     padding: 6px 16px;
     font-weight: 600;
-    color: #000;
+    color: var(--ink);
     background: rgba(144, 208, 218, 0.25) !important;
   }
 }

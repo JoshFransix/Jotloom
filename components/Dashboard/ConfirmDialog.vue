@@ -1,13 +1,13 @@
 <template>
   <v-dialog :model-value="true" persistent max-width="500px">
     <div
-      class="tw-w-full tw-rounded-xl tw-bg-slate-700 tw-px-6 tw-py-12 tw-text-center tw-text-white"
+      class="tw-w-full tw-rounded-xl tw-bg-dialog tw-px-6 tw-py-12 tw-text-center tw-text-ink"
     >
       <h1 class="fira tw-text-xl tw-font-semibold sm:tw-text-sm">
         {{ title }}
       </h1>
       <p class="tw-mt-4 tw-text-sm">{{ question }}</p>
-      <p v-if="detail" class="tw-mt-3 tw-text-xs tw-text-slate-300">
+      <p v-if="detail" class="tw-mt-3 tw-text-xs tw-text-muted">
         {{ detail }}
       </p>
       <div class="tw-mt-8">

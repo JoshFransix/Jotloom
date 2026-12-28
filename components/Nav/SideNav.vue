@@ -4,7 +4,7 @@
     class="tw-flex tw-flex-col tw-overflow-y-auto tw-pb-4"
   >
     <div class="logo tw-pt-8 tw-pb-7 tw-text-center tw-text-xl tw-font-bold">
-      <h1 class="tw-text-white">
+      <h1 class="tw-text-ink">
         Jot<span class="tw-text-brand-primary">Loom</span>
       </h1>
     </div>
@@ -38,16 +38,17 @@
     </v-list>
 
     <div class="tw-flex tw-items-center tw-justify-between tw-pl-5 tw-pr-3">
-      <h2 class="tw-text-xs tw-text-slate-300">Folders</h2>
+      <h2 class="tw-text-xs tw-text-muted">Folders</h2>
       <v-btn
         icon="mdi-plus"
         size="small"
         variant="text"
+        v-tooltip="'New folder'"
         aria-label="New folder"
         @click="$emit('new-folder')"
       />
     </div>
-    <p v-if="!folders.length" class="tw-px-5 tw-text-xs tw-text-slate-400">
+    <p v-if="!folders.length" class="tw-px-5 tw-text-xs tw-text-muted">
       Group notes that belong together. Only you see your folders.
     </p>
     <v-list v-else class="tw-pt-0" bg-color="transparent" color="primary" nav>
@@ -73,12 +74,13 @@
                   icon="mdi-dots-vertical"
                   size="x-small"
                   variant="text"
+                  v-tooltip="'Change or delete'"
                   :aria-label="`Options for ${folder.name}`"
                   @click.stop
                   @keydown.stop
                 />
               </template>
-              <v-list bg-color="#1c2b4d" density="compact">
+              <v-list bg-color="menu" density="compact">
                 <v-list-item
                   prepend-icon="mdi-pencil"
                   title="Change"
@@ -97,7 +99,7 @@
     </v-list>
 
     <template v-if="tags.length">
-      <h2 class="tw-px-5 tw-pt-4 tw-text-xs tw-text-slate-300">Tags</h2>
+      <h2 class="tw-px-5 tw-pt-4 tw-text-xs tw-text-muted">Tags</h2>
       <TransitionGroup
         tag="div"
         name="items"
@@ -118,8 +120,10 @@
       </TransitionGroup>
     </template>
 
-    <div class="tw-mt-auto tw-flex tw-justify-center tw-pt-8">
+    <div class="tw-mt-auto tw-flex tw-justify-center tw-gap-3 tw-pt-8">
+      <ThemeToggle />
       <v-btn
+        v-tooltip="'Log out'"
         color="primary"
         icon="mdi-logout"
         aria-label="Log out"
@@ -162,13 +166,13 @@ nav > * {
 }
 
 .count {
-  color: #a3b1c6;
+  color: var(--soft);
   font-size: 12px;
 }
 
 .v-list {
   position: relative;
-  color: #fff;
+  color: var(--ink);
 }
 
 .v-list-item {
@@ -186,8 +190,8 @@ nav > * {
 }
 
 .v-chip--variant-outlined {
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #dbe4f0;
+  border-color: var(--line-strong);
+  color: var(--text);
 }
 
 .more {

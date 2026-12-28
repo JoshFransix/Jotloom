@@ -31,6 +31,13 @@ export default defineNuxtConfig({
           content: "Your Creative Hub",
         },
       ],
+      script: [
+        {
+          // Before anything is drawn, so light mode does not start dark.
+          innerHTML:
+            'try{if(localStorage.getItem("jotloom-theme")==="light")document.documentElement.dataset.theme="light"}catch{}',
+        },
+      ],
       link: [
         { rel: "icon", type: "image/png", href: "/favicon.ico" },
         { rel: "manifest", href: "/manifest.webmanifest" },

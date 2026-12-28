@@ -9,11 +9,11 @@
       >
         <div class="tw-text-center tw-mb-12">
           <h3
-            class="tw-text-white tw-mb-6 tw-text-2xl tw-font-semibold md-lg:tw-text-xl"
+            class="tw-text-ink tw-mb-6 tw-text-2xl tw-font-semibold md-lg:tw-text-xl"
           >
             Hello there,
           </h3>
-          <span class="tw-text-[#ddd] sm:tw-text-sm"
+          <span class="tw-text-muted sm:tw-text-sm"
             >Please enter your details to create an account.</span
           >
         </div>
@@ -22,7 +22,6 @@
           label="Full Name"
           :rules="nameRules"
           v-model="fullName"
-          base-color="white"
           rounded
           color="primary"
           required
@@ -35,7 +34,6 @@
           :rules="emailRules"
           rounded
           clearable
-          base-color="white"
           variant="filled"
           color="primary"
           label="Email"
@@ -63,7 +61,7 @@
           @click:append-inner="showPassword = !showPassword"
         ></v-text-field>
 
-        <!-- <div class="tw-flex tw-w-full tw-text-white tw-text-sm tw-justify-between tw-items-center">
+        <!-- <div class="tw-flex tw-w-full tw-text-ink tw-text-sm tw-justify-between tw-items-center">
                     <v-checkbox v-model="keepMeLoggedIn" :ripple="false" required>
                         <template #label>
                             <span class="rememberMe-text">Remember me</span>
@@ -88,7 +86,7 @@
           ><span>Create Account</span></v-btn
         >
       </v-form>
-      <h2 class="tw-text-sm tw-text-[#a1a1a1] tw-mt-4">
+      <h2 class="tw-text-sm tw-text-muted tw-mt-4">
         Already have an account,
         <span
           @click="$emit('toLogin')"
