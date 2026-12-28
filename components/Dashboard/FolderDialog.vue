@@ -1,9 +1,5 @@
 <template>
-  <v-dialog
-    :model-value="true"
-    max-width="420px"
-    @update:model-value="$emit('close')"
-  >
+  <v-dialog v-model="isOpen" max-width="420px" @after-leave="$emit('close')">
     <form
       class="tw-w-full tw-rounded-xl tw-bg-dialog tw-px-6 tw-py-10 tw-text-ink"
       @submit.prevent="save"
@@ -47,7 +43,7 @@
           rounded
           class="mr-3"
           color="primaryLight"
-          @click="$emit('close')"
+          @click="isOpen = false"
         >
           Cancel
         </v-btn>
@@ -73,6 +69,7 @@ const props = defineProps<{ folder?: Folder }>();
 const emit = defineEmits<{ close: []; save: [FolderLook] }>();
 
 const { folders } = useLibrary();
+const isOpen = ref(true);
 const name = ref(props.folder?.name ?? "");
 const color = ref(
   props.folder?.color ??
@@ -81,7 +78,9 @@ const color = ref(
 
 function save() {
   const trimmed = name.value.trim();
-  if (trimmed) emit("save", { name: trimmed, color: color.value });
+  if (!trimmed || !isOpen.value) return;
+  isOpen.value = false;
+  emit("save", { name: trimmed, color: color.value });
 }
 </script>
 

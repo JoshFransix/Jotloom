@@ -1,9 +1,9 @@
 <template>
   <v-dialog
-    :model-value="true"
+    v-model="isOpen"
     class="search"
     max-width="600px"
-    @update:model-value="$emit('close')"
+    @after-leave="$emit('close')"
   >
     <div class="tw-overflow-hidden tw-rounded-xl tw-bg-panel">
       <label class="tw-flex tw-items-center tw-gap-3 tw-px-4">
@@ -86,6 +86,8 @@ const props = defineProps<{ notes: NoteRecord[] }>();
 const emit = defineEmits<{ close: []; open: [NoteRecord] }>();
 
 const { tagsOf } = useLibrary();
+/** Closing takes a moment, and only then the dialog may be removed. */
+const isOpen = ref(true);
 const query = ref("");
 const current = ref(0);
 const list = ref<HTMLElement>();
@@ -108,7 +110,9 @@ async function move(by: number) {
 }
 
 function open(note?: NoteRecord) {
-  if (note) emit("open", note);
+  if (!note || !isOpen.value) return;
+  isOpen.value = false;
+  emit("open", note);
 }
 </script>
 

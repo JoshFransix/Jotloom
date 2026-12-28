@@ -123,6 +123,7 @@
 
     <ConfirmDialog
       v-if="folderToDelete"
+      ref="folderDialog"
       title="Delete Folder"
       :question="`Are you sure you want to delete ${folderToDelete.name}?`"
       detail="The notes in it stay, without a folder."
@@ -131,6 +132,7 @@
     />
     <ConfirmDialog
       v-if="noteToDelete"
+      ref="noteDialog"
       :title="isMine ? 'Delete Note' : 'Leave Note'"
       :question="
         isMine
@@ -382,7 +384,6 @@ async function shareFromList({ id }: NoteRecord) {
 }
 
 function openFound({ id }: NoteRecord) {
-  isSearching.value = false;
   void openNote(id);
 }
 
@@ -406,10 +407,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 /** Without a folder it is a new one, for the note with this id if there is one. */
 const editingFolder = ref<{ folder?: Folder; noteId?: string } | null>(null);
 const folderToDelete = ref<Folder | null>(null);
+const folderDialog = ref<InstanceType<typeof ConfirmDialog>>();
 
 function saveFolder(look: FolderLook) {
   const { folder, noteId } = editingFolder.value!;
-  editingFolder.value = null;
   organize((library) => {
     if (folder) return library.changeFolder(folder.id, look);
     const id = library.addFolder(look);
@@ -419,13 +420,14 @@ function saveFolder(look: FolderLook) {
 
 function deleteFolder() {
   const { id } = folderToDelete.value!;
-  folderToDelete.value = null;
+  folderDialog.value?.close();
   organize((library) => library.removeFolder(id));
 }
 
 // Deleting and leaving
 
 const noteToDelete = shallowRef<NoteRecord | null>(null);
+const noteDialog = ref<InstanceType<typeof ConfirmDialog>>();
 const isDeleting = ref(false);
 const isMine = computed(() => noteToDelete.value?.role === "owner");
 
@@ -436,7 +438,7 @@ async function deleteNote() {
     removedId = id;
     await removeNote(id);
     organize((library) => library.forget(id));
-    noteToDelete.value = null;
+    noteDialog.value?.close();
   } catch {
     showError(isMine.value ? "Failed to delete note" : "Failed to leave note");
   } finally {

@@ -61,3 +61,11 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+.mdi-chevron-down {
+  transition: transform 0.3s var(--glide);
+}
+
+[aria-expanded="true"] .mdi-chevron-down {
+  transform: rotate(-180deg);
+}

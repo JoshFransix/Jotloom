@@ -1,5 +1,10 @@
 <template>
-  <v-dialog :model-value="true" persistent max-width="500px">
+  <v-dialog
+    v-model="isOpen"
+    persistent
+    max-width="500px"
+    @after-leave="$emit('close')"
+  >
     <div
       class="tw-w-full tw-rounded-xl tw-bg-dialog tw-px-6 tw-py-12 tw-text-center tw-text-ink"
     >
@@ -15,16 +20,11 @@
           rounded
           class="mr-3"
           color="primaryLight"
-          @click="$emit('close')"
+          @click="isOpen = false"
         >
           Go back
         </v-btn>
-        <v-btn
-          rounded
-          color="primary"
-          :loading="isBusy"
-          @click="$emit('confirm')"
-        >
+        <v-btn rounded color="primary" :loading="isBusy" @click="confirm">
           Continue
         </v-btn>
       </div>
@@ -39,5 +39,13 @@ defineProps<{
   detail?: string;
   isBusy?: boolean;
 }>();
-defineEmits<{ close: []; confirm: [] }>();
+const emit = defineEmits<{ close: []; confirm: [] }>();
+
+const isOpen = ref(true);
+
+function confirm() {
+  if (isOpen.value) emit("confirm");
+}
+
+defineExpose({ close: () => (isOpen.value = false) });
 </script>
