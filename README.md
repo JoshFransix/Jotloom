@@ -1,6 +1,8 @@
 # JotLoom
 
-A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetify, and a custom NestJS backend.
+Notes that work without a connection, sync between devices and let several people write together. Built with Nuxt 3, Yjs and a NestJS backend.
+
+[Open JotLoom](https://jotloom.joshfransix.work) | [How it works](docs/architecture.md) | [Backend](https://github.com/JoshFransix/Jotloom-backend)
 
 ## Features
 
@@ -26,7 +28,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - **Yjs** - Notes that merge instead of overwriting each other
 - **Dexie** - IndexedDB, where notes live on the device
 - **AOS** - Scroll animations
-- **Custom Backend** - NestJS + PostgreSQL (see `/Jotloom-backend`)
+- **Custom Backend** - NestJS + PostgreSQL (see [Jotloom-backend](https://github.com/JoshFransix/Jotloom-backend))
 
 ## Prerequisites
 
@@ -73,10 +75,7 @@ cp .env.example .env
 
 - `NUXT_PUBLIC_API_URL` - Backend API URL (default: `http://localhost:3000`)
 
-For production, set the environment variable:
-```bash
-NUXT_PUBLIC_API_URL=https://your-api-url.com
-```
+For production it is set in `netlify.toml`.
 
 Or configure it in your hosting platform's environment settings.
 
