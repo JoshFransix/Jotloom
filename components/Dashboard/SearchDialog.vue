@@ -152,6 +152,6 @@ input::-webkit-search-cancel-button {
 mark {
   border-radius: 3px;
   background: rgba(47, 199, 222, 0.25);
-  color: #2fc7de;
+  color: #a5ecf7;
 }
 </style>

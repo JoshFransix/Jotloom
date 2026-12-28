@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import type { NoteRecord } from "~/lib/notes/database";
 import type { Folder } from "~/lib/notes/library";
+import { when } from "~/lib/notes/when";
 
 const props = defineProps<{
   note: NoteRecord;
