@@ -142,6 +142,7 @@ function finish() {
 <style scoped>
 input {
   height: 26px;
+  border-style: solid;
   outline: none;
 }
 

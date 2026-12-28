@@ -406,7 +406,7 @@ function toggleDictation() {
 .peer {
   margin-left: -8px;
   border: 2px solid var(--page);
-  color: #0f172a;
+  color: #0f172a !important;
   font-size: 13px;
 }
 
