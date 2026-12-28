@@ -1,8 +1,13 @@
 // Vuetify overrides
-.v-application {
+.v-application,
+.v-overlay-container {
   .v-btn {
     text-transform: none;
   }
+}
+
+.v-overlay-container {
+  font-family: "Poppins", sans-serif;
 }
 
 .fira {

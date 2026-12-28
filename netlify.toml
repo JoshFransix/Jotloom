@@ -4,6 +4,14 @@
 
 [build.environment]
   NODE_VERSION = "20.19.0"
+  NUXT_PUBLIC_API_URL = "https://jotloom-api.joshfransix.work"
+
+# Signing in only works on the domain that the app shares with the API.
+[[redirects]]
+  from = "https://jotloom.netlify.app/*"
+  to = "https://jotloom.joshfransix.work/:splat"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/*"

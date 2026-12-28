@@ -3,12 +3,12 @@
         <div>
             <v-menu :close-on-content-click="false">
                 <template v-slot:activator="{ props }">
-                    <div v-bind="props" class="tw-cursor-pointer tw-rounded-full tw-p-1">
+                    <button type="button" v-bind="props" aria-label="Account" class="tw-cursor-pointer tw-rounded-full tw-p-1">
                         <v-avatar size="30" v-if="avatarUrl" :image="avatarUrl"
                             color="primary"></v-avatar>
                         <v-avatar size="35" v-else color="primary">{{ getFirstLetter() }}</v-avatar>
                         <v-icon size="20" color="#ddd">mdi-chevron-down</v-icon>
-                    </div>
+                    </button>
                 </template>
                 <v-card min-width="300px" ripple color="#14203B" border="primary" rounded>
                     <div class="tw-px-4 tw-py-3">
@@ -29,11 +29,6 @@
 </template>
 <script setup>
 const authStore = useAuth()
-
-// Load auth from storage if not already loaded
-if (process.client && !authStore.token) {
-    authStore.loadAuthFromStorage()
-}
 
 const user = computed(() => authStore.getUser)
 const fullName = computed(() => user.value?.full_name || 'User')

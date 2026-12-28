@@ -3,6 +3,7 @@
         <div>
             <slot />
         </div>
+        <AppUpdate />
     </v-app>
 </template>
 <script setup>
@@ -21,23 +22,6 @@
     background: #0F172A !important;
     position: relative;
 }
-
-.grid-set {
-    grid-template-columns: repeat(4, 1fr);
-
-    @media screen and (max-width: 1290px) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    @media screen and (max-width: 1190px) {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media screen and (max-width: 539px) {
-        grid-template-columns: 100%;
-    }
-}
-
 
 .v-overlay {
     .v-overlay__scrim {

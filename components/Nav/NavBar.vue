@@ -166,11 +166,6 @@ import Logout from "~/components/Logout.vue";
 const authStore = useAuth();
 const drawer = ref(false);
 
-// Load auth from storage if not already loaded
-if (process.client && !authStore.token) {
-  authStore.loadAuthFromStorage();
-}
-
 const user = computed(() => authStore.getUser);
 
 const logoutActive = (value) => {

@@ -9,11 +9,17 @@
                 </h1>
                 <div class="tw-text-center tw-mt-4">
                     <h3 class="tw-text-sm">Are you sure you want to logout?</h3>
+                    <p v-if="unsent" role="alert" class="tw-text-sm tw-mt-3 tw-text-red-300">
+                        Some of your changes have not reached your account. Logging out now loses them for good.
+                    </p>
+                    <p v-else class="tw-text-xs tw-mt-3 tw-text-slate-300">
+                        Your notes are removed from this device and come back when you log in.
+                    </p>
                     <div class="tw-mt-8">
                         <v-btn rounded class="mr-3" color="primaryLight" @click="$emit('close-dialog')"
-                            depressed>Cancel</v-btn>
+                            depressed>{{ unsent ? 'Go back' : 'Cancel' }}</v-btn>
 
-                        <v-btn :loading="loadLogout" @click="logout" rounded color="primary" depressed>Continue</v-btn>
+                        <v-btn :loading="loadLogout" @click="logout" rounded color="primary" depressed>{{ unsent ? 'Log out anyway' : 'Continue' }}</v-btn>
                     </div>
                 </div>
             </div>
@@ -39,22 +45,35 @@ const { logout: logoutApi } = useAuthApi()
 
 const emit = defineEmits(['close-dialog'])
 
+const { $sync } = useNuxtApp()
+
+const unsent = ref(0)
 const loadLogout = ref(false)
 const snackbar = ref(false)
 const alertText = ref("");
 const alertColor = ref("info");
 
+watch(logoutDialog, () => {
+    unsent.value = 0
+})
+
 async function logout() {
     try {
         loadLogout.value = true
-        await logoutApi()
-        setTimeout(() => {
+        const hasBeenWarned = unsent.value > 0
+        unsent.value = await $sync.flush()
+        if ($sync.state.value === 'offline') throw new Error('Connect to the internet to log out')
+        if (unsent.value && !hasBeenWarned) {
             loadLogout.value = false
-            window.location = '/'
-        }, 500)
+            return
+        }
+        await logoutApi()
+        window.location = '/'
     } catch (error) {
         loadLogout.value = false
-        alertText.value = error.message
+        alertText.value = navigator.onLine
+            ? error.message
+            : "Connect to the internet to log out"
         alertColor.value = 'red'
         snackbar.value = true
     }

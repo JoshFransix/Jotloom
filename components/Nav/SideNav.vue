@@ -1,134 +1,219 @@
 <template>
-    <div class="">
-        <div>
-            <div class="tw-pt-10 tw-flex tw-h-full tw-flex-col">
-                <div class="tw-mb-20 tw-text-center logo tw-font-bold tw-text-xl sm:tw-text-lg">
-                    <h1 class="tw-text-white">Jot<span class="tw-text-brand-primary">Loom</span><span></span></h1>
-                </div>
-
-                <div class="tw-mt-[5rem]">
-                    <v-list bg-color="primaryLight" color="primary" nav>
-                        <v-list-item exact link to="/dashboard" :active="$route.path.toLowerCase().includes('dashboard')"
-                            prepend-icon="mdi-home" title="My Dashboard" value="myfiles"></v-list-item>
-                        <v-list-item @click="$emit('add-new')" :active="$route.path.toLowerCase().includes('add-new')"
-                            prepend-icon="mdi-plus" title="Add new note" value="shared"></v-list-item>
-                        <!-- <v-list-item prepend-icon="mdi-star" title="Starred" value="starred"></v-list-item> -->
-                    </v-list>
-                </div>
-
-                <div class="tw-absolute tw-w-full tw-bottom-4 tw-mx-auto tw-flex tw-justify-center">
-                    <v-btn @click="logoutActive(true)" color="primary" icon>
-                        <v-icon>mdi-logout</v-icon>
-                    </v-btn>
-                </div>
-            </div>
-        </div>
-        <Logout @close-dialog="logoutActive(false)" />
+  <nav
+    aria-label="Notes"
+    class="tw-flex tw-flex-col tw-overflow-y-auto tw-pb-4"
+  >
+    <div class="logo tw-pt-8 tw-pb-7 tw-text-center tw-text-xl tw-font-bold">
+      <h1 class="tw-text-white">
+        Jot<span class="tw-text-brand-primary">Loom</span>
+      </h1>
     </div>
+
+    <div class="tw-px-4 tw-pb-3">
+      <v-btn
+        block
+        rounded
+        height="44"
+        color="primary"
+        prepend-icon="mdi-plus"
+        @click="$emit('add-new')"
+      >
+        Add new note
+      </v-btn>
+    </div>
+
+    <v-list bg-color="transparent" color="primary" nav>
+      <v-list-item
+        v-for="{ id, title, icon } in views"
+        :key="id"
+        :active="view === id"
+        :prepend-icon="icon"
+        :title="title"
+        @click="$emit('select-view', id)"
+      >
+        <template #append>
+          <span class="count">{{ counts.get(id) ?? 0 }}</span>
+        </template>
+      </v-list-item>
+    </v-list>
+
+    <div class="tw-flex tw-items-center tw-justify-between tw-pl-5 tw-pr-3">
+      <h2 class="tw-text-xs tw-text-slate-300">Folders</h2>
+      <v-btn
+        icon="mdi-plus"
+        size="small"
+        variant="text"
+        aria-label="New folder"
+        @click="$emit('new-folder')"
+      />
+    </div>
+    <p v-if="!folders.length" class="tw-px-5 tw-text-xs tw-text-slate-400">
+      Group notes that belong together. Only you see your folders.
+    </p>
+    <v-list v-else class="tw-pt-0" bg-color="transparent" color="primary" nav>
+      <TransitionGroup name="items">
+        <v-list-item
+          v-for="folder in folders"
+          :key="folder.id"
+          class="folder"
+          :active="view === folder.id"
+          :title="folder.name"
+          @click="$emit('select-view', folder.id)"
+        >
+          <template #prepend>
+            <v-icon :color="folder.color" style="opacity: 1">mdi-folder</v-icon>
+          </template>
+          <template #append>
+            <span class="count">{{ counts.get(folder.id) ?? 0 }}</span>
+            <v-menu>
+              <template #activator="{ props: activator }">
+                <v-btn
+                  v-bind="activator"
+                  class="more"
+                  icon="mdi-dots-vertical"
+                  size="x-small"
+                  variant="text"
+                  :aria-label="`Options for ${folder.name}`"
+                  @click.stop
+                  @keydown.stop
+                />
+              </template>
+              <v-list bg-color="#1c2b4d" density="compact">
+                <v-list-item
+                  prepend-icon="mdi-pencil"
+                  title="Change"
+                  @click="$emit('edit-folder', folder)"
+                />
+                <v-list-item
+                  prepend-icon="mdi-delete"
+                  title="Delete"
+                  @click="$emit('delete-folder', folder)"
+                />
+              </v-list>
+            </v-menu>
+          </template>
+        </v-list-item>
+      </TransitionGroup>
+    </v-list>
+
+    <template v-if="tags.length">
+      <h2 class="tw-px-5 tw-pt-4 tw-text-xs tw-text-slate-300">Tags</h2>
+      <TransitionGroup
+        tag="div"
+        name="items"
+        class="tw-relative tw-flex tw-flex-wrap tw-gap-1.5 tw-px-4 tw-pt-3"
+      >
+        <v-chip
+          v-for="name in tags"
+          :key="name"
+          size="small"
+          tag="button"
+          :variant="name === tag ? 'flat' : 'outlined'"
+          :color="name === tag ? 'primary' : undefined"
+          :aria-pressed="name === tag"
+          @click="$emit('select-tag', name === tag ? '' : name)"
+        >
+          {{ name }}
+        </v-chip>
+      </TransitionGroup>
+    </template>
+
+    <div class="tw-mt-auto tw-flex tw-justify-center tw-pt-8">
+      <v-btn
+        color="primary"
+        icon="mdi-logout"
+        aria-label="Log out"
+        @click="$emit('logout')"
+      />
+    </div>
+  </nav>
 </template>
-<script setup>
-import Logout from '~/components/Logout.vue'
 
-const drawer = ref(true)
-const emit = defineEmits(['drawer', 'add-new', 'logout'])
+<script setup lang="ts">
+import type { Folder } from "~/lib/notes/library";
 
-const props = defineProps({
-    showSideNav: {
-        type: Boolean,
-        default: true,
-    },
-})
+defineProps<{
+  view: string;
+  tag: string;
+  tags: string[];
+  /** How many notes each view and folder has. */
+  counts: Map<string, number>;
+}>();
+defineEmits<{
+  "add-new": [];
+  "select-view": [string];
+  "select-tag": [string];
+  "new-folder": [];
+  "edit-folder": [Folder];
+  "delete-folder": [Folder];
+  logout: [];
+}>();
 
-const { showSideNav } = props
-
-watch(showSideNav, (bool, showSideNav) => {
-    console.log(showSideNav)
-    drawer.value = bool
-})
-
-// watch(drawer, (d, drawerValue) => {
-//     emit('drawer', drawer.value)
-// })
-
-const authStore = useAuth()
-
-const logoutActive = (value) => {
-    authStore.SET_LOGOUT(value)
-}
+const views = [
+  { id: "all", title: "All notes", icon: "mdi-note-text-outline" },
+  { id: "shared", title: "Shared with me", icon: "mdi-account-multiple" },
+];
+const { folders } = useLibrary();
 </script>
-<style lang="scss" scoped>
-:deep {
 
-
-    .ripple-bg {
-        color: rgb(52, 53, 73) !important;
-    }
-
-    .ripple-border-radius {
-        border-radius: 8px;
-    }
+<style scoped>
+nav > * {
+  flex: none;
 }
 
-.main-nav-links {
-    padding-left: 0;
+.count {
+  color: #a3b1c6;
+  font-size: 12px;
+}
 
-    .v-list-item {
-        cursor: pointer;
-        background-color: red;
+.v-list {
+  position: relative;
+  color: #fff;
+}
 
+.v-list-item {
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
 
+.v-list :deep(.v-list-item__spacer) {
+  width: 14px;
+}
 
-        &::before {
-            transition: all 0.3s ease-in-out;
-            background-color: red;
-            border-radius: 8px;
-        }
+.v-list :deep(.v-list-item-title) {
+  font-size: 14px;
+}
 
-        &:hover::before,
-        &:focus::before {
-            opacity: 0.25;
-            background-color: red;
-        }
+.v-chip--variant-outlined {
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #dbe4f0;
+}
 
-        &::after {
-            transition: none;
-            background-color: red;
-        }
+.more {
+  margin-right: -8px;
+}
 
-        .v-list-item__title {
-            transition: all 0.2s ease-in-out;
-            font-weight: 500;
-            font-size: 16px;
-            line-height: 20px;
-            background-color: transparent;
-            opacity: 0;
+@media (hover: hover) {
+  .more {
+    position: absolute;
+    right: 12px;
+    opacity: 0;
+  }
 
-            &:hover:not(.red--text) {
-                transition: all 0.2s ease-in-out;
-                opacity: 0.7;
-            }
-        }
+  .folder .count {
+    transition: opacity 0.2s;
+  }
 
-        &.v-list-item--active {
-            border-radius: 8px;
-            background-color: transparent;
-            border-left: 8px solid #4b5563;
-            color: #fff;
+  .folder:hover .more,
+  .more:focus-visible,
+  .more[aria-expanded="true"] {
+    opacity: 1;
+  }
 
-            svg {
-
-                path,
-                circle {
-                    fill: #7aacf7 !important;
-                }
-            }
-
-            .v-list-item__title {
-                opacity: 0;
-                color: red !important;
-                background-color: transparent;
-            }
-        }
-    }
+  .folder:hover .count,
+  .folder:has(.more:focus-visible, .more[aria-expanded="true"]) .count {
+    opacity: 0;
+  }
 }
 </style>

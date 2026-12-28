@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-app",
+  "name": "jotloom",
   "private": true,
   "engines": {
     "node": ">=20.19.0"
@@ -9,25 +9,31 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@mdi/font": "^7.2.96",
     "@nuxt/devtools": "latest",
     "@nuxtjs/google-fonts": "^3.0.2",
+    "@vite-pwa/nuxt": "^1.1.1",
     "autoprefixer": "^10.4.15",
+    "fake-indexeddb": "^6.2.9",
     "nuxt": "^3.7.0",
     "postcss": "^8.4.28",
     "sass": "^1.66.1",
     "tailwindcss": "^3.3.3",
-    "vite-plugin-vuetify": "^2.0.0"
+    "vite-plugin-vuetify": "^2.0.0",
+    "vitest": "^3.2.7"
   },
   "dependencies": {
     "@pinia/nuxt": "^0.4.11",
     "aos": "^2.3.4",
+    "dexie": "^4.4.7",
     "emailjs-com": "^3.2.0",
     "pinia": "^2.1.6",
-    "vuetify": "^3.3.14"
+    "vuetify": "^3.3.14",
+    "yjs": "^13.6.33"
   },
   "overrides": {
     "vue": "latest"
