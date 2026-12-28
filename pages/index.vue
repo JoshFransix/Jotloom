@@ -251,6 +251,11 @@
           <!-- <hr class="tw-w-10/12 tw-mt-8 tw-h-1 tw-opacity-30" /> -->
           <div class="tw-text-muted tw-mt-2 tw-mb-0 tw-text-xs">
             &copy; 2023 Jotloom
+            <nuxt-link
+              class="tw-ml-3 tw-underline hover:tw-text-brand-primary"
+              to="/privacy"
+              >Privacy policy</nuxt-link
+            >
           </div>
         </div>
       </footer>
