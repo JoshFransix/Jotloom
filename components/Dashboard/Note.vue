@@ -21,7 +21,11 @@
         <v-icon size="14" :color="folder.color">mdi-folder</v-icon>
         {{ folder.name }}
       </span>
-      <span v-if="note.role !== 'owner' || note.isShared" class="fact">
+      <span
+        v-if="note.role !== 'owner' || note.isShared"
+        class="fact"
+        :class="{ 'tw-flex-none': note.role === 'owner' }"
+      >
         <v-icon size="14">mdi-account-multiple</v-icon>
         {{ note.role === "owner" ? "Shared" : note.ownerName }}
       </span>

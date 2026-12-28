@@ -105,9 +105,9 @@
       />
     </header>
 
-    <div class="tw-relative tw-min-h-0 tw-flex-1">
+    <div class="tw-relative tw-flex tw-min-h-0 tw-flex-1 tw-flex-col">
       <div
-        class="tw-flex tw-h-full tw-flex-col"
+        class="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
         :inert="version !== null"
         @compositionstart="note?.hold()"
         @compositionend="note?.release()"
