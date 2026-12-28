@@ -1,111 +1,156 @@
 <template>
-  <div>
-    <div
-      class="card tw-relative tw-w-full tw-h-[200px] tw-bg-[#14203B] tw-rounded-xl tw-border-[0.1px] tw-border-[rgba(255,255,255,0.1)]"
-    >
-      <div class="tw-overflow-hidden tw-m-6">
-        <h1>
-          {{
-            note.title.length <= 30
-              ? note.title || "Untitled"
-              : note.title.slice(0, 30) + "..."
-          }}
-        </h1>
-        <p class="tw-opacity-40 tw-w-full tw-text-sm tw-mt-6">
-          {{
-            note.content.length <= 55
-              ? note.content
-              : note.content.slice(0, 55) + "..."
-          }}
-        </p>
-
-        <div
-          class="bottom-content tw-flex tw-w-11/12 tw-justify-between tw-absolute tw-items-center tw-bottom-3"
-        >
-          <h4 class="tw-text-brand-primary tw-text-xs">
-            {{ new Date(note.createdAt).toDateString() }}
-            <span v-if="note.role !== 'owner'" class="tw-text-slate-300">
-              <v-icon size="14" class="mx-1">mdi-account-multiple</v-icon
-              >{{ note.ownerName }}
-            </span>
-            <v-icon
-              v-else-if="note.isShared"
-              size="14"
-              class="ml-1"
-              aria-label="Shared"
-              >mdi-account-multiple</v-icon
-            >
-          </h4>
-          <div class="action-btns">
-            <v-btn
-              @click="$emit('edit', note)"
-              size="x-small"
-              variant="text"
-              icon
-              :aria-label="note.role === 'viewer' ? 'Open' : 'Edit'"
-            >
-              <v-icon small>{{
-                note.role === "viewer" ? "mdi-eye" : "mdi-pencil"
-              }}</v-icon>
-            </v-btn>
-            <v-btn
-              @click="$emit('share', note)"
-              size="x-small"
-              variant="text"
-              icon
-              aria-label="Share"
-            >
-              <v-icon small>mdi-share-variant</v-icon>
-            </v-btn>
-            <v-btn
-              @click="$emit('delete', note)"
-              size="x-small"
-              variant="text"
-              icon
-              :aria-label="note.role === 'owner' ? 'Delete' : 'Leave'"
-            >
-              <v-icon small>{{
-                note.role === "owner" ? "mdi-delete" : "mdi-exit-to-app"
-              }}</v-icon>
-            </v-btn>
-          </div>
-        </div>
-      </div>
+  <article class="card" :class="{ open: isOpen }">
+    <h3 class="tw-truncate tw-text-sm tw-font-semibold">
+      <button
+        type="button"
+        class="opener"
+        :aria-current="isOpen"
+        @click="$emit('open')"
+      >
+        {{ note.title || "Untitled" }}
+      </button>
+    </h3>
+    <p class="text">{{ preview }}</p>
+    <div class="tw-flex tw-h-5 tw-items-center tw-gap-2.5 tw-text-xs">
+      <time
+        class="tw-flex-none tw-text-brand-primary"
+        :datetime="new Date(note.updatedAt).toISOString()"
+        >{{ when(note.updatedAt) }}</time
+      >
+      <span v-if="folder" class="fact">
+        <v-icon size="14" :color="folder.color">mdi-folder</v-icon>
+        {{ folder.name }}
+      </span>
+      <span v-if="note.role !== 'owner' || note.isShared" class="fact">
+        <v-icon size="14">mdi-account-multiple</v-icon>
+        {{ note.role === "owner" ? "Shared" : note.ownerName }}
+      </span>
     </div>
-  </div>
+
+    <div class="action-btns">
+      <v-btn
+        icon="mdi-share-variant"
+        size="x-small"
+        variant="text"
+        aria-label="Share"
+        @click="$emit('share')"
+      />
+      <v-btn
+        :icon="note.role === 'owner' ? 'mdi-delete' : 'mdi-exit-to-app'"
+        size="x-small"
+        variant="text"
+        :aria-label="note.role === 'owner' ? 'Delete' : 'Leave'"
+        @click="$emit('delete')"
+      />
+    </div>
+  </article>
 </template>
 
-<script setup>
-defineProps({
-  note: {
-    type: Object,
-    default: () => ({}),
-  },
-});
+<script setup lang="ts">
+import type { NoteRecord } from "~/lib/notes/database";
+import type { Folder } from "~/lib/notes/library";
 
-const emit = defineEmits(["edit", "share", "delete"]);
+const props = defineProps<{
+  note: NoteRecord;
+  folder?: Folder;
+  isOpen: boolean;
+}>();
+defineEmits<{ open: []; share: []; delete: [] }>();
+
+const preview = computed(
+  () => props.note.content.slice(0, 160).trim() || "Nothing written yet",
+);
 </script>
-<style lang="scss" scoped>
+
+<style scoped>
 .card {
-  transition: all 0.3s ease-in-out;
+  position: relative;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #14203b;
+  transition:
+    background-color 0.3s ease-in-out,
+    border-color 0.3s ease-in-out;
+}
 
-  &:hover .bottom-content .action-btns,
-  &:focus-within .bottom-content .action-btns {
-    opacity: 1;
-    transition: all 0.3s ease-in-out;
-  }
+.card:hover,
+.card.open {
+  background: #1c2b4d;
+}
 
-  .bottom-content {
-    .action-btns {
-      opacity: 0;
-      transition: all 0.3s ease-in-out;
-    }
+.card.open {
+  border-color: #2fc7de;
+}
+
+/* The whole card opens the note, without buttons inside of a button. */
+.opener::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.opener:focus-visible {
+  outline: none;
+}
+
+.opener:focus-visible::after {
+  outline: 2px solid #2fc7de;
+  outline-offset: 2px;
+}
+
+.text {
+  display: -webkit-box;
+  height: 38px;
+  margin: 3px 0 9px;
+  overflow: hidden;
+  color: #a3b1c6;
+  font-size: 12.5px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fact {
+  overflow: hidden;
+  color: #a3b1c6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fact .v-icon {
+  vertical-align: -2px;
+}
+
+.action-btns {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: #1c2b4d;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.card:hover .action-btns,
+.action-btns:focus-within {
+  opacity: 1;
+}
+
+/* An open note has the same buttons. */
+@media (hover: none) {
+  .action-btns {
+    display: none;
   }
 }
 
-@media (hover: none) {
-  .card .bottom-content .action-btns {
-    opacity: 1;
+@media (max-width: 767px) {
+  .card.open {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: #14203b;
   }
 }
 </style>

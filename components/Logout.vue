@@ -10,8 +10,7 @@
                 <div class="tw-text-center tw-mt-4">
                     <h3 class="tw-text-sm">Are you sure you want to logout?</h3>
                     <p v-if="unsent" role="alert" class="tw-text-sm tw-mt-3 tw-text-red-300">
-                        {{ unsent === 1 ? '1 note has changes that have' : `${unsent} notes have changes that have` }}
-                        not reached your account. Logging out now loses them for good.
+                        Some of your changes have not reached your account. Logging out now loses them for good.
                     </p>
                     <p v-else class="tw-text-xs tw-mt-3 tw-text-slate-300">
                         Your notes are removed from this device and come back when you log in.

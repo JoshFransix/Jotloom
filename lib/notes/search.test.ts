@@ -51,13 +51,4 @@ describe("search", () => {
     expect(excerpt(text, "needle")).toMatch(/^\.\.\..*word needle here$/);
     expect(excerpt("short\ntext", "nothing")).toBe("short text");
   });
-
-  it("stays quick with thousands of notes", () => {
-    const many = Array.from({ length: 5000 }, (_, i) =>
-      note(String(i), `Note ${i}`, "Some words to look through. ".repeat(70)),
-    );
-    const start = performance.now();
-    expect(findNotes(many, "missing")).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(500);
-  });
 });

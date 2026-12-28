@@ -1,136 +1,199 @@
 <template>
-  <v-dialog
-    :model-value="true"
-    max-width="500px"
-    scrollable
-    @update:model-value="$emit('close')"
-  >
-    <div
-      class="tw-rounded-xl tw-text-white tw-w-full tw-bg-slate-700 tw-mx-auto tw-py-12 tw-px-6 sm:tw-text-sm"
-    >
-      <h1 class="fira tw-font-semibold tw-text-center tw-text-xl sm:tw-text-sm">
-        {{ isReadOnly ? "View note" : isNew ? "Add new note" : "Edit note" }}
-      </h1>
-      <p
-        role="status"
-        class="tw-min-h-[1.25rem] tw-mt-1 tw-text-center tw-text-xs tw-text-slate-300"
-      >
-        <template v-if="peers.length">
-          Also here:
-          <span v-for="peer in peers" :key="peer.id" class="tw-ml-2">
-            <span
-              class="tw-inline-block tw-w-2 tw-h-2 tw-rounded-full"
-              :style="{ background: colorOf(peer) }"
-            ></span>
-            {{ nameOf(peer, myId) }}
-          </span>
+  <section aria-label="Note" class="tw-flex tw-h-full tw-flex-col">
+    <header class="bar tw-border-b tw-border-white/10">
+      <v-btn
+        class="back"
+        icon="mdi-arrow-left"
+        size="small"
+        variant="text"
+        aria-label="Back to the list"
+        @click="$emit('close')"
+      />
+      <v-menu>
+        <template #activator="{ props: activator }">
+          <v-btn v-bind="activator" class="tw-min-w-0" rounded variant="text">
+            <v-icon start size="18" :color="folder?.color">mdi-folder</v-icon>
+            <span class="folder">{{ folder?.name ?? "No folder" }}</span>
+            <v-icon end size="18">mdi-chevron-down</v-icon>
+          </v-btn>
         </template>
-      </p>
-      <div
-        class="tw-text-center tw-mt-4"
-        @compositionstart="note?.hold()"
-        @compositionend="note?.release()"
-        @keydown="undoOrRedo"
+        <v-list bg-color="#1c2b4d" density="compact" max-height="320">
+          <v-list-item
+            title="No folder"
+            :active="!folder"
+            @click="moveTo(null)"
+          />
+          <v-list-item
+            v-for="{ id, name, color } in folders"
+            :key="id"
+            :title="name"
+            :active="folder?.id === id"
+            @click="moveTo(id)"
+          >
+            <template #prepend>
+              <v-icon :color="color" style="opacity: 1">mdi-folder</v-icon>
+            </template>
+          </v-list-item>
+          <v-divider />
+          <v-list-item
+            prepend-icon="mdi-plus"
+            title="New folder"
+            @click="$emit('new-folder')"
+          />
+        </v-list>
+      </v-menu>
+
+      <TransitionGroup
+        tag="div"
+        name="items"
+        class="tw-relative tw-ml-auto tw-flex tw-pr-2"
+        aria-hidden="true"
       >
-        <v-text-field
-          ref="titleField"
-          v-model="title"
+        <v-avatar
+          v-for="peer in peers"
+          :key="peer.id"
+          class="peer"
+          size="30"
+          :color="colorOf(peer)"
+          :title="nameOf(peer, myId)"
+          >{{ peer.name[0]?.toUpperCase() }}</v-avatar
+        >
+      </TransitionGroup>
+      <p role="status" class="presence tw-sr-only">
+        <template v-if="peers.length"
+          >Also here:
+          {{ peers.map((peer) => nameOf(peer, myId)).join(", ") }}</template
+        >
+      </p>
+      <v-btn
+        rounded
+        class="share"
+        color="primaryLight"
+        aria-label="Share"
+        :aria-expanded="isPanelOpen"
+        @click="$emit('share')"
+      >
+        <v-icon size="18">mdi-share-variant</v-icon>
+        <span class="share-text">Share</span>
+      </v-btn>
+      <v-btn
+        :icon="role === 'owner' ? 'mdi-delete' : 'mdi-exit-to-app'"
+        size="small"
+        variant="text"
+        :disabled="!isStored"
+        :aria-label="role === 'owner' ? 'Delete note' : 'Leave note'"
+        @click="$emit('delete')"
+      />
+    </header>
+
+    <div
+      class="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
+      @compositionstart="note?.hold()"
+      @compositionend="note?.release()"
+      @keydown="undoOrRedo"
+    >
+      <input
+        ref="titleField"
+        v-model="title"
+        class="title sheet"
+        :disabled="!isReady"
+        :readonly="isReadOnly"
+        aria-label="Title"
+        placeholder="Title"
+        maxlength="200"
+        autocomplete="off"
+        @keydown.enter.prevent="textarea?.focus()"
+      />
+      <TagEditor class="sheet tw-flex-none tw-pb-5 tw-pt-2" :note-id="noteId" />
+      <div class="tw-relative tw-min-h-0 tw-flex-1">
+        <textarea
+          ref="textarea"
+          v-model="content"
+          class="text sheet"
           :disabled="!isReady"
           :readonly="isReadOnly"
-          :autofocus="isNew"
-          type="text"
-          label="Title"
-          maxlength="200"
-        ></v-text-field>
-        <div class="tw-relative">
-          <v-textarea
-            ref="contentField"
-            v-model="content"
-            :disabled="!isReady"
-            :readonly="isReadOnly"
-            persistent-hint
-            :hint="
-              canDictate ? 'Click the microphone to start or stop speaking' : ''
-            "
-            :append-inner-icon="
-              !canDictate
-                ? undefined
-                : isRecording
-                  ? 'mdi-stop-circle'
-                  : 'mdi-microphone'
-            "
-            rows="8"
-            label="Note"
-            @input="shareCaret"
-            @focusin="shareCaret"
-            @focusout="shareCaret"
-            @click:append-inner="toggleDictation"
-          ></v-textarea>
-          <RemoteCarets
-            :textarea="textarea"
-            :note="note"
-            :content="content"
-            :peers="peers"
-          />
-        </div>
-        <p
-          role="status"
-          class="tw-mt-4 tw-text-xs"
-          :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
-        >
-          {{ status }}
-        </p>
-        <div class="mt-4">
-          <v-btn
-            rounded
-            class="mr-3"
-            color="primaryLight"
-            :disabled="!title && !content"
-            @click="$emit('share')"
-          >
-            Share
-          </v-btn>
-          <v-btn rounded color="primary" @click="$emit('close')">Done</v-btn>
-        </div>
+          aria-label="Note"
+          placeholder="Start writing"
+        ></textarea>
+        <RemoteCarets
+          :textarea="textarea"
+          :note="note"
+          :content="content"
+          :peers="peers"
+        />
       </div>
     </div>
-  </v-dialog>
+
+    <footer class="bar foot tw-border-t tw-border-white/10">
+      <p
+        role="status"
+        class="saved"
+        :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
+      >
+        <Transition name="fade" mode="out-in">
+          <span :key="status">{{ status }}</span>
+        </Transition>
+      </p>
+      <p class="tw-ml-auto tw-flex-none tw-text-slate-300">
+        {{ words === 1 ? "1 word" : `${words} words` }}
+      </p>
+      <v-btn
+        v-if="canDictate"
+        :class="{ recording: isRecording }"
+        :icon="isRecording ? 'mdi-stop' : 'mdi-microphone'"
+        :color="isRecording ? 'red' : 'primaryLight'"
+        size="small"
+        :aria-label="isRecording ? 'Stop speaking' : 'Speak'"
+        @click="toggleDictation"
+      />
+    </footer>
+  </section>
 </template>
 
 <script setup lang="ts">
-import type { ComponentPublicInstance } from "vue";
 import RemoteCarets from "~/components/Dashboard/RemoteCarets.vue";
-import type { Role } from "~/lib/notes/database";
+import TagEditor from "~/components/Dashboard/TagEditor.vue";
 import type { Anchor } from "~/lib/notes/document";
 import { colorOf, nameOf } from "~/lib/notes/people";
+import type { PresentPeer } from "~/lib/notes/presence";
 
-const props = defineProps<{ noteId: string; isNew: boolean }>();
-const emit = defineEmits<{ close: []; share: []; deleted: [Role] }>();
+const props = defineProps<{
+  noteId: string;
+  isNew: boolean;
+  isPanelOpen: boolean;
+}>();
+const emit = defineEmits<{
+  close: [];
+  share: [];
+  delete: [];
+  "new-folder": [];
+  peers: [PresentPeer[]];
+}>();
 
 const { $sync } = useNuxtApp();
 const myId = useAuth().user?.id;
 
-const titleField = ref<ComponentPublicInstance>();
-const contentField = ref<ComponentPublicInstance>();
-const textarea = computed<HTMLTextAreaElement | null>(
-  () => contentField.value?.$el.querySelector("textarea") ?? null,
-);
+const { folders, folderOf, organize } = useLibrary();
+const folder = computed(() => folderOf.value.get(props.noteId));
+const moveTo = (id: string | null) =>
+  organize((library) => library.move(props.noteId, id));
+
+const titleField = ref<HTMLInputElement | null>(null);
+const textarea = ref<HTMLTextAreaElement | null>(null);
 
 const {
   note,
   title,
   content,
   isReady,
+  isStored,
   isOnServer,
-  isDeleted,
   isReadOnly,
   role,
   saveState,
   hasFailed,
 } = useNoteEditor(props.noteId, (field) =>
-  field === "title"
-    ? (titleField.value?.$el.querySelector("input") ?? null)
-    : textarea.value,
+  field === "title" ? titleField.value : textarea.value,
 );
 const { peers, shareCaret } = usePresence(
   props.noteId,
@@ -139,7 +202,19 @@ const { peers, shareCaret } = usePresence(
   () => textarea.value,
 );
 
-watch(isDeleted, () => emit("deleted", role.value));
+watch(peers, (present) => emit("peers", present));
+onBeforeUnmount(() => emit("peers", []));
+
+// The fields cannot take focus before the note is open.
+watch(
+  isReady,
+  () => {
+    if (props.isNew) titleField.value?.focus();
+  },
+  { flush: "post" },
+);
+
+const words = computed(() => content.value.match(/\S+/g)?.length ?? 0);
 
 const isBroken = computed(
   () => hasFailed.value || saveState.value === "failed",
@@ -197,3 +272,127 @@ function toggleDictation() {
   toggle();
 }
 </script>
+
+<style scoped>
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 0 16px;
+}
+
+.foot {
+  gap: 14px;
+  min-height: 52px;
+  padding-bottom: env(safe-area-inset-bottom);
+  font-size: 12px;
+}
+
+.back {
+  display: none;
+}
+
+.folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-text {
+  margin-left: 8px;
+}
+
+.peer {
+  margin-left: -8px;
+  border: 2px solid #0f172a;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+/* The scrollbar stays at the edge, and the text in the middle. */
+.sheet {
+  width: 100%;
+  padding-right: max(32px, 50% - 348px);
+  padding-left: max(32px, 50% - 348px);
+}
+
+.title {
+  flex: none;
+  padding-top: 32px;
+  outline: none;
+  font-size: 28px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.text {
+  display: block;
+  height: 100%;
+  padding-bottom: 40px;
+  resize: none;
+  outline: none;
+  color: #dbe4f0;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+.title::placeholder,
+.text::placeholder {
+  color: #7d8ca5;
+}
+
+.recording {
+  animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.5);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px rgba(244, 67, 54, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .bar {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .foot {
+    padding-left: 18px;
+  }
+
+  .back {
+    display: inline-grid;
+  }
+
+  .folder {
+    max-width: 88px;
+  }
+
+  .sheet {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .title {
+    padding-top: 22px;
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 380px) {
+  .share {
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .share-text {
+    display: none;
+  }
+}
+</style>

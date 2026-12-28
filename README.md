@@ -8,7 +8,8 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Email/password authentication
 - Google OAuth login
 - Works without a connection, and can be installed as an app
-- Notes save as you type, with search
+- Notes save as you type
+- Private folders and tags, and search through every note with Ctrl K
 - Notes sync between devices, and edits made offline on both are merged
 - Writing together live, with everyone's cursor in the text
 - Sharing through links, for editing or only reading
@@ -84,6 +85,7 @@ Or configure it in your hosting platform's environment settings.
 composables/
   ├── useAuthApi.ts     # Signing in and out
   ├── useDictation.ts   # Speech to text
+  ├── useLibrary.ts     # Your folders and tags
   ├── useNoteEditor.ts  # Fields that save themselves
   ├── useNotes.ts       # The list of notes
   ├── usePresence.ts    # Who else has the note open
@@ -133,6 +135,12 @@ Each person has their own IndexedDB database with three tables:
 Typing turns into the smallest possible edit instead of replacing the text, so two tabs can change one note without losing anything. Long histories are folded into a single update when a note is opened. Deleting a note removes its contents and leaves a marker behind.
 
 A service worker keeps the app itself on the device. New versions wait until the person chooses to reload.
+
+## Folders and tags
+
+Everyone organizes their notes for themselves, including notes others shared with them. Folders and tags live in one more Yjs document per person, stored as the note that has the id of that person. That way they work offline, merge between devices and arrive live like any other note, without code of their own for it. The server lets nobody else write to that id.
+
+The open note is part of the address, so reloading keeps it open and the back button on a phone returns to the list.
 
 ## Sync
 

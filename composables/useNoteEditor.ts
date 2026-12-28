@@ -111,7 +111,8 @@ export const useNoteEditor = (
     isReady: computed(() => note.value !== undefined),
     /** The server knows the note, so others can have it open too. */
     isOnServer: computed(() => (record.value?.version ?? 0) > 0),
-    isDeleted: computed(() => record.value?.deletedAt !== undefined),
+    /** Something has been written, so there is a note. */
+    isStored: computed(() => record.value !== undefined),
     isReadOnly,
     role: computed(() => record.value?.role ?? "owner"),
     saveState,
