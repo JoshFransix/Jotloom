@@ -104,18 +104,21 @@
         @compositionend="note?.release()"
         @keydown="undoOrRedo"
       >
-        <input
-          ref="titleField"
-          v-model="title"
-          class="title sheet"
-          :disabled="!isReady"
-          :readonly="isReadOnly"
-          aria-label="Title"
-          placeholder="Title"
-          maxlength="200"
-          autocomplete="off"
-          @keydown.enter.prevent="textarea?.focus()"
-        />
+        <div class="title sheet" :data-text="title">
+          <textarea
+            ref="titleField"
+            v-model="titleLine"
+            rows="1"
+            :disabled="!isReady"
+            :readonly="isReadOnly"
+            aria-label="Title"
+            placeholder="Title"
+            maxlength="200"
+            autocomplete="off"
+            enterkeyhint="next"
+            @beforeinput="leaveTitle"
+          ></textarea>
+        </div>
         <TagEditor
           class="sheet tw-flex-none tw-pb-5 tw-pt-2"
           :note-id="noteId"
@@ -216,7 +219,7 @@ const folder = computed(() => folderOf.value.get(props.noteId));
 const moveTo = (id: string | null) =>
   organize((library) => library.move(props.noteId, id));
 
-const titleField = ref<HTMLInputElement | null>(null);
+const titleField = ref<HTMLTextAreaElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
 
 const {
@@ -251,6 +254,18 @@ watch(
   },
   { flush: "post" },
 );
+
+/** The title wraps, but has no line breaks of its own. */
+const titleLine = computed({
+  get: () => title.value,
+  set: (text) => (title.value = text.replace(/\n+/g, " ")),
+});
+
+function leaveTitle(event: Event) {
+  if ((event as InputEvent).inputType !== "insertLineBreak") return;
+  event.preventDefault();
+  textarea.value?.focus();
+}
 
 const words = computed(() => content.value.match(/\S+/g)?.length ?? 0);
 
@@ -390,13 +405,38 @@ function toggleDictation() {
   padding-left: max(32px, 50% - 348px);
 }
 
+/* An invisible copy of the title behind the field gives it its height. */
 .title {
+  display: grid;
   flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 40%;
   padding-top: 32px;
-  outline: none;
+  overflow-y: auto;
   font-size: 28px;
   font-weight: 600;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+}
+
+.title::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+
+.title textarea,
+.title::after {
+  grid-area: 1 / 1;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.title textarea {
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  outline: none;
+  font: inherit;
 }
 
 .text {
@@ -411,7 +451,7 @@ function toggleDictation() {
   overflow-wrap: break-word;
 }
 
-.title::placeholder,
+.title textarea::placeholder,
 .text::placeholder {
   color: #7d8ca5;
 }
