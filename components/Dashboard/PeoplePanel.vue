@@ -1,144 +1,129 @@
 <template>
-  <section aria-label="People" class="tw-flex tw-flex-col tw-text-white">
-    <header
-      class="tw-flex tw-min-h-[64px] tw-items-center tw-justify-between tw-border-b tw-border-white/10 tw-pl-4 tw-pr-2"
-    >
-      <h2 class="tw-text-brand-primary">People</h2>
-      <v-btn
-        icon="mdi-close"
-        size="small"
-        variant="text"
-        aria-label="Close"
-        @click="$emit('close')"
-      />
-    </header>
+  <div>
+    <p v-if="problem" role="alert" class="tw-mb-4 tw-text-sm tw-text-red-300">
+      {{ problem }}
+    </p>
+    <p v-if="!isOnServer" class="tw-text-sm tw-text-slate-300">
+      You can invite people as soon as this note is saved to your account.
+    </p>
+    <v-skeleton-loader
+      v-else-if="!overview && !problem"
+      color="transparent"
+      type="list-item-avatar@3"
+    />
 
-    <div class="tw-flex-1 tw-overflow-y-auto tw-px-4 tw-py-4">
-      <p v-if="problem" role="alert" class="tw-mb-4 tw-text-sm tw-text-red-300">
-        {{ problem }}
-      </p>
-      <p v-if="!isOnServer" class="tw-text-sm tw-text-slate-300">
-        You can invite people as soon as this note is saved to your account.
-      </p>
-      <v-skeleton-loader
-        v-else-if="!overview && !problem"
-        color="transparent"
-        type="list-item-avatar@3"
-      />
-
-      <Transition name="rise">
-        <div v-if="overview">
-          <h3 class="tw-text-xs tw-text-slate-300">In this note</h3>
-          <TransitionGroup tag="ul" name="items" class="tw-relative tw-mt-1">
-            <li
-              v-for="member in overview.members"
-              :key="member.user_id"
-              class="tw-flex tw-w-full tw-items-center tw-gap-3 tw-py-2"
+    <Transition name="rise">
+      <div v-if="overview">
+        <h3 class="tw-text-xs tw-text-slate-300">In this note</h3>
+        <TransitionGroup tag="ul" name="items" class="tw-relative tw-mt-1">
+          <li
+            v-for="member in overview.members"
+            :key="member.user_id"
+            class="tw-flex tw-w-full tw-items-center tw-gap-3 tw-py-2"
+          >
+            <v-badge
+              :model-value="isHere(member)"
+              dot
+              bordered
+              color="#4ade80"
+              location="bottom right"
+              offset-x="3"
+              offset-y="3"
             >
-              <v-badge
-                :model-value="isHere(member)"
-                dot
-                bordered
-                color="#4ade80"
-                location="bottom right"
-                offset-x="3"
-                offset-y="3"
-              >
-                <v-avatar
-                  size="34"
-                  color="primary"
-                  :image="member.avatar_url ?? undefined"
-                >
-                  <span v-if="!member.avatar_url">{{
-                    member.name[0]?.toUpperCase()
-                  }}</span>
-                </v-avatar>
-              </v-badge>
-              <div class="tw-min-w-0 tw-flex-1">
-                <p class="tw-truncate tw-text-sm">
-                  {{ member.name }}{{ member.user_id === myId ? " (you)" : "" }}
-                </p>
-                <p class="tw-text-xs tw-text-slate-300">
-                  {{ isHere(member) ? "Here now" : roleNames[member.role] }}
-                </p>
-              </div>
-              <template v-if="isOwner && member.role !== 'owner'">
-                <select
-                  :value="member.role"
-                  :disabled="isBusy"
-                  :aria-label="`What ${member.name} can do`"
-                  class="tw-rounded tw-bg-brand-raised tw-px-1.5 tw-py-1 tw-text-xs"
-                  @change="changeRole(member, $event)"
-                >
-                  <option value="editor">Can edit</option>
-                  <option value="viewer">Can view</option>
-                </select>
-                <v-btn
-                  class="tw--ml-2 tw--mr-2"
-                  :icon="
-                    removing === member.user_id
-                      ? 'mdi-account-remove'
-                      : 'mdi-close'
-                  "
-                  size="x-small"
-                  variant="text"
-                  :color="removing === member.user_id ? '#fca5a5' : undefined"
-                  :disabled="isBusy"
-                  :aria-label="
-                    removing === member.user_id
-                      ? `Yes, remove ${member.name}`
-                      : `Remove ${member.name}`
-                  "
-                  @click="remove(member)"
-                />
-              </template>
-            </li>
-          </TransitionGroup>
-          <Transition name="fade">
-            <p v-if="removing" role="status" class="tw-text-xs tw-text-red-300">
-              Press again to remove them from this note.
-            </p>
-          </Transition>
-
-          <template v-if="isOwner">
-            <h3 class="tw-mt-6 tw-text-xs tw-text-slate-300">
-              Invite with a link
-            </h3>
-            <div
-              v-for="{ role, label } in linkKinds"
-              :key="role"
-              class="tw-mt-1 tw-flex tw-min-h-[48px] tw-items-center tw-justify-between"
-            >
-              <v-switch
-                :model-value="!!linkFor(role)"
-                :label="label"
-                :disabled="isBusy"
+              <v-avatar
+                size="34"
                 color="primary"
-                density="compact"
-                hide-details
-                @update:model-value="toggleLink(role, !!$event)"
-              />
-              <Transition name="fade">
-                <v-btn
-                  v-if="linkFor(role)"
-                  rounded
-                  size="small"
-                  color="primary"
-                  @click="copyLink(role)"
-                >
-                  {{ copied === role ? "Copied" : "Copy link" }}
-                </v-btn>
-              </Transition>
+                :image="member.avatar_url ?? undefined"
+              >
+                <span v-if="!member.avatar_url">{{
+                  member.name[0]?.toUpperCase()
+                }}</span>
+              </v-avatar>
+            </v-badge>
+            <div class="tw-min-w-0 tw-flex-1">
+              <p class="tw-truncate tw-text-sm">
+                {{ member.name }}{{ member.user_id === myId ? " (you)" : "" }}
+              </p>
+              <p class="tw-text-xs tw-text-slate-300">
+                {{ isHere(member) ? "Here now" : roleNames[member.role] }}
+              </p>
             </div>
-            <p class="tw-mt-2 tw-text-xs tw-text-slate-300">
-              For anyone with a JotLoom account. Turning a link off does not
-              remove people who already joined.
-            </p>
-          </template>
-        </div>
-      </Transition>
-    </div>
-  </section>
+            <template v-if="isOwner && member.role !== 'owner'">
+              <select
+                :value="member.role"
+                :disabled="isBusy"
+                :aria-label="`What ${member.name} can do`"
+                class="tw-rounded tw-bg-brand-raised tw-px-1.5 tw-py-1 tw-text-xs"
+                @change="changeRole(member, $event)"
+              >
+                <option value="editor">Can edit</option>
+                <option value="viewer">Can view</option>
+              </select>
+              <v-btn
+                class="tw--ml-2 tw--mr-2"
+                :icon="
+                  removing === member.user_id
+                    ? 'mdi-account-remove'
+                    : 'mdi-close'
+                "
+                size="x-small"
+                variant="text"
+                :color="removing === member.user_id ? '#fca5a5' : undefined"
+                :disabled="isBusy"
+                :aria-label="
+                  removing === member.user_id
+                    ? `Yes, remove ${member.name}`
+                    : `Remove ${member.name}`
+                "
+                @click="remove(member)"
+              />
+            </template>
+          </li>
+        </TransitionGroup>
+        <Transition name="fade">
+          <p v-if="removing" role="status" class="tw-text-xs tw-text-red-300">
+            Press again to remove them from this note.
+          </p>
+        </Transition>
+
+        <template v-if="isOwner">
+          <h3 class="tw-mt-6 tw-text-xs tw-text-slate-300">
+            Invite with a link
+          </h3>
+          <div
+            v-for="{ role, label } in linkKinds"
+            :key="role"
+            class="tw-mt-1 tw-flex tw-min-h-[48px] tw-items-center tw-justify-between"
+          >
+            <v-switch
+              :model-value="!!linkFor(role)"
+              :label="label"
+              :disabled="isBusy"
+              color="primary"
+              density="compact"
+              hide-details
+              @update:model-value="toggleLink(role, !!$event)"
+            />
+            <Transition name="fade">
+              <v-btn
+                v-if="linkFor(role)"
+                rounded
+                size="small"
+                color="primary"
+                @click="copyLink(role)"
+              >
+                {{ copied === role ? "Copied" : "Copy link" }}
+              </v-btn>
+            </Transition>
+          </div>
+          <p class="tw-mt-2 tw-text-xs tw-text-slate-300">
+            For anyone with a JotLoom account. Turning a link off does not
+            remove people who already joined.
+          </p>
+        </template>
+      </div>
+    </Transition>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -157,7 +142,6 @@ const props = defineProps<{
   isOnServer: boolean;
   peers: Peer[];
 }>();
-defineEmits<{ close: [] }>();
 
 const linkKinds: { role: InvitedRole; label: string }[] = [
   { role: "editor", label: "Can edit" },

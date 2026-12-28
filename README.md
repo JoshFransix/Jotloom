@@ -13,6 +13,7 @@ A note-taking web app with voice-to-text capabilities. Built with Nuxt 3, Vuetif
 - Notes sync between devices, and edits made offline on both are merged
 - Writing together live, with everyone's cursor in the text
 - Sharing through links, for editing or only reading
+- Version history, with who changed what and a way back
 - Responsive design
 - Sessions that scripts on the page cannot read
 
@@ -85,6 +86,7 @@ Or configure it in your hosting platform's environment settings.
 composables/
   ├── useAuthApi.ts     # Signing in and out
   ├── useDictation.ts   # Speech to text
+  ├── useHistory.ts     # Earlier versions of a note
   ├── useLibrary.ts     # Your folders and tags
   ├── useNoteEditor.ts  # Fields that save themselves
   ├── useNotes.ts       # The list of notes
@@ -170,6 +172,14 @@ A WebSocket brings in changes as they are stored on the server, so another devic
 - The secret part of a link comes after the `#`, which browsers never send to the site.
 - Someone who edited offline and was turned into a viewer meanwhile keeps those edits in a copy of their own.
 - Leaving a note, or being removed from it, takes it off all of that person's devices.
+
+## History
+
+The server keeps what was written in one go as an edit: a Yjs update, with its authors and the time. The app replays the edits in order to build every version, and takes what was added and removed from Yjs itself instead of comparing texts.
+
+- The history needs a connection, because a device only keeps the note as it is now.
+- Restoring is an ordinary edit. It merges with what others are writing, undo takes it back, and the version from before stays in the list.
+- People who can only read a note do not see its history, because it includes deleted text.
 
 ## Contributing
 

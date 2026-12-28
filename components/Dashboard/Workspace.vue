@@ -41,9 +41,12 @@
             :key="openId"
             :note-id="openId"
             :is-new="openId === draftId"
-            :is-panel-open="isPanelOpen"
+            :open-tab="isPanelOpen ? panelTab : null"
+            :version="openVersion"
             @close="closeNote"
-            @share="isPanelOpen = !isPanelOpen"
+            @share="togglePanel('people')"
+            @history="togglePanel('history')"
+            @close-version="openVersion = null"
             @delete="noteToDelete = current ?? null"
             @new-folder="editingFolder = { noteId: openId }"
             @peers="peers = $event"
@@ -84,13 +87,17 @@
         :class="{ open: isPanelVisible }"
       >
         <Transition name="fade" mode="out-in">
-          <PeoplePanel
+          <SidePanel
             v-if="isPanelVisible"
             :key="openId"
             class="tw-h-full"
             :note-id="openId"
-            :is-on-server="(current?.version ?? 0) > 0"
+            :note-version="current?.version ?? 0"
             :peers="peers"
+            v-model:tab="panelTab"
+            :can-see-history="canSeeHistory"
+            :open-version-id="openVersion?.id"
+            @open-version="showVersion"
             @close="isPanelOpen = false"
           />
         </Transition>
@@ -158,11 +165,12 @@ import ConfirmDialog from "~/components/Dashboard/ConfirmDialog.vue";
 import FolderDialog from "~/components/Dashboard/FolderDialog.vue";
 import NoteEditor from "~/components/Dashboard/NoteEditor.vue";
 import NoteList from "~/components/Dashboard/NoteList.vue";
-import PeoplePanel from "~/components/Dashboard/PeoplePanel.vue";
 import SearchDialog from "~/components/Dashboard/SearchDialog.vue";
+import SidePanel, { type PanelTab } from "~/components/Dashboard/SidePanel.vue";
 import Logout from "~/components/Logout.vue";
 import SideNav from "~/components/Nav/SideNav.vue";
 import type { NoteRecord } from "~/lib/notes/database";
+import type { Version } from "~/lib/notes/history";
 import type { Folder, FolderLook } from "~/lib/notes/library";
 import type { PresentPeer } from "~/lib/notes/presence";
 
@@ -329,13 +337,32 @@ watch(
 
 const isMenuOpen = ref(false);
 const isPanelOpen = ref(isWide.value);
+const panelTab = ref<PanelTab>("people");
 const isPanelVisible = computed(() => isPanelOpen.value && openId.value !== "");
 const isSearching = ref(false);
 
 watch(isWide, (isNow) => (isPanelOpen.value = isNow));
 watch(openId, () => {
+  openVersion.value = null;
   if (!isWide.value) isPanelOpen.value = false;
 });
+
+function togglePanel(tab: PanelTab) {
+  isPanelOpen.value = !isPanelOpen.value || panelTab.value !== tab;
+  panelTab.value = tab;
+}
+
+/** An earlier version, shown instead of the open note. */
+const openVersion = shallowRef<Version | null>(null);
+const canSeeHistory = computed(() => current.value?.role !== "viewer");
+watch(canSeeHistory, (canNow) => {
+  if (!canNow) openVersion.value = null;
+});
+
+function showVersion(version: Version) {
+  openVersion.value = version;
+  if (!isWide.value) isPanelOpen.value = false;
+}
 
 function closeOverlays() {
   isMenuOpen.value = false;
@@ -345,6 +372,7 @@ function closeOverlays() {
 async function shareFromList({ id }: NoteRecord) {
   await openNote(id);
   await nextTick();
+  panelTab.value = "people";
   isPanelOpen.value = true;
 }
 
@@ -354,7 +382,11 @@ function openFound({ id }: NoteRecord) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape") closeOverlays();
+  if (event.key === "Escape") {
+    if (isMenuOpen.value || (isPanelVisible.value && !isWide.value)) {
+      closeOverlays();
+    } else openVersion.value = null;
+  }
   if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey)) {
     return;
   }

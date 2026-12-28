@@ -66,11 +66,21 @@
         >
       </p>
       <v-btn
+        v-if="!isReadOnly"
+        class="past"
+        icon="mdi-history"
+        size="small"
+        variant="text"
+        aria-label="History"
+        :aria-expanded="openTab === 'history'"
+        @click="$emit('history')"
+      />
+      <v-btn
         rounded
         class="share"
         color="primaryLight"
         aria-label="Share"
-        :aria-expanded="isPanelOpen"
+        :aria-expanded="openTab === 'people'"
         @click="$emit('share')"
       >
         <v-icon size="18">mdi-share-variant</v-icon>
@@ -86,91 +96,119 @@
       />
     </header>
 
-    <div
-      class="tw-flex tw-min-h-0 tw-flex-1 tw-flex-col"
-      @compositionstart="note?.hold()"
-      @compositionend="note?.release()"
-      @keydown="undoOrRedo"
-    >
-      <input
-        ref="titleField"
-        v-model="title"
-        class="title sheet"
-        :disabled="!isReady"
-        :readonly="isReadOnly"
-        aria-label="Title"
-        placeholder="Title"
-        maxlength="200"
-        autocomplete="off"
-        @keydown.enter.prevent="textarea?.focus()"
-      />
-      <TagEditor class="sheet tw-flex-none tw-pb-5 tw-pt-2" :note-id="noteId" />
-      <div class="tw-relative tw-min-h-0 tw-flex-1">
-        <textarea
-          ref="textarea"
-          v-model="content"
-          class="text sheet"
+    <div class="tw-relative tw-min-h-0 tw-flex-1">
+      <div
+        class="tw-flex tw-h-full tw-flex-col"
+        :inert="version !== null"
+        @compositionstart="note?.hold()"
+        @compositionend="note?.release()"
+        @keydown="undoOrRedo"
+      >
+        <input
+          ref="titleField"
+          v-model="title"
+          class="title sheet"
           :disabled="!isReady"
           :readonly="isReadOnly"
-          aria-label="Note"
-          placeholder="Start writing"
-        ></textarea>
-        <RemoteCarets
-          :textarea="textarea"
-          :note="note"
-          :content="content"
-          :peers="peers"
+          aria-label="Title"
+          placeholder="Title"
+          maxlength="200"
+          autocomplete="off"
+          @keydown.enter.prevent="textarea?.focus()"
         />
+        <TagEditor
+          class="sheet tw-flex-none tw-pb-5 tw-pt-2"
+          :note-id="noteId"
+        />
+        <div class="tw-relative tw-min-h-0 tw-flex-1">
+          <textarea
+            ref="textarea"
+            v-model="content"
+            class="text sheet"
+            :disabled="!isReady"
+            :readonly="isReadOnly"
+            aria-label="Note"
+            placeholder="Start writing"
+          ></textarea>
+          <RemoteCarets
+            :textarea="textarea"
+            :note="note"
+            :content="content"
+            :peers="peers"
+          />
+        </div>
       </div>
-    </div>
 
-    <footer class="bar foot tw-border-t tw-border-white/10">
-      <p
-        role="status"
-        class="saved"
-        :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
+      <footer
+        class="bar foot tw-border-t tw-border-white/10"
+        :inert="version !== null"
       >
-        <Transition name="fade" mode="out-in">
-          <span :key="status">{{ status }}</span>
-        </Transition>
-      </p>
-      <p class="tw-ml-auto tw-flex-none tw-text-slate-300">
-        {{ words === 1 ? "1 word" : `${words} words` }}
-      </p>
-      <v-btn
-        v-if="canDictate"
-        :class="{ recording: isRecording }"
-        :icon="isRecording ? 'mdi-stop' : 'mdi-microphone'"
-        :color="isRecording ? 'red' : 'primaryLight'"
-        size="small"
-        :aria-label="isRecording ? 'Stop speaking' : 'Speak'"
-        @click="toggleDictation"
-      />
-    </footer>
+        <p
+          role="status"
+          class="saved"
+          :class="isBroken ? 'tw-text-red-300' : 'tw-text-slate-300'"
+        >
+          <Transition name="fade" mode="out-in">
+            <span :key="status">{{ status }}</span>
+          </Transition>
+        </p>
+        <p class="tw-ml-auto tw-flex-none tw-text-slate-300">
+          {{ words === 1 ? "1 word" : `${words} words` }}
+        </p>
+        <v-btn
+          v-if="canDictate"
+          :class="{ recording: isRecording }"
+          :icon="isRecording ? 'mdi-stop' : 'mdi-microphone'"
+          :color="isRecording ? 'red' : 'primaryLight'"
+          size="small"
+          :aria-label="isRecording ? 'Stop speaking' : 'Speak'"
+          @click="toggleDictation"
+        />
+      </footer>
+      <Transition name="rise">
+        <VersionView
+          v-if="version"
+          class="tw-absolute tw-inset-0"
+          :version="version"
+          :is-current="version.title === title && version.content === content"
+          :is-restoring="isRestoring"
+          :problem="restoreProblem"
+          @close="$emit('close-version')"
+          @restore="restore"
+        />
+      </Transition>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import RemoteCarets from "~/components/Dashboard/RemoteCarets.vue";
 import TagEditor from "~/components/Dashboard/TagEditor.vue";
+import VersionView from "~/components/Dashboard/VersionView.vue";
 import type { Anchor } from "~/lib/notes/document";
+import type { Version } from "~/lib/notes/history";
 import { colorOf, nameOf } from "~/lib/notes/people";
 import type { PresentPeer } from "~/lib/notes/presence";
+import type { PanelTab } from "~/components/Dashboard/SidePanel.vue";
 
 const props = defineProps<{
   noteId: string;
   isNew: boolean;
-  isPanelOpen: boolean;
+  openTab: PanelTab | null;
+  /** Shown instead of the note. */
+  version: Version | null;
 }>();
 const emit = defineEmits<{
   close: [];
   share: [];
+  history: [];
+  "close-version": [];
   delete: [];
   "new-folder": [];
   peers: [PresentPeer[]];
 }>();
 
-const { $sync } = useNuxtApp();
+const { $api, $sync } = useNuxtApp();
 const myId = useAuth().user?.id;
 
 const { folders, folderOf, organize } = useLibrary();
@@ -241,6 +279,42 @@ function undoOrRedo(event: KeyboardEvent) {
   if (isReadOnly.value) return;
   if (key === "y" || event.shiftKey) note.value?.redo();
   else note.value?.undo();
+}
+
+const isRestoring = ref(false);
+const restoreProblem = ref("");
+watch(
+  () => props.version,
+  (version) => {
+    restoreProblem.value = "";
+    if (version) stopDictation();
+  },
+);
+
+/** An edit like any other, so nothing is lost and undo takes it back. */
+async function restore() {
+  const { version } = props;
+  if (!version) return;
+  isRestoring.value = true;
+  restoreProblem.value = "";
+  try {
+    // What the note says now stays a version of its own.
+    await $sync.flush();
+    await $api.request(`/notes/${props.noteId}/history/close`, {
+      method: "POST",
+    });
+  } catch {
+    restoreProblem.value = "Connect to the internet to restore this version";
+    return;
+  } finally {
+    isRestoring.value = false;
+  }
+  if (props.version !== version || isReadOnly.value) return;
+  note.value?.together(() => {
+    title.value = version.title;
+    content.value = version.content;
+  });
+  emit("close-version");
 }
 
 let spokenAt: Anchor;
@@ -386,6 +460,11 @@ function toggleDictation() {
 }
 
 @media (max-width: 380px) {
+  /* The panel behind the share button has it too. */
+  .past {
+    display: none;
+  }
+
   .share {
     min-width: 44px;
     padding: 0;
