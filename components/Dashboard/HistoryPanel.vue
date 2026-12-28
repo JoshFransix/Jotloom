@@ -16,7 +16,10 @@
     </p>
 
     <Transition name="rise">
-      <div v-if="versions">
+      <div
+        v-if="versions"
+        v-glide="{ items: '.opener', active: '.opener[aria-current=true]' }"
+      >
         <section v-for="{ day, entries } in days" :key="day" class="tw-mb-5">
           <h3 class="tw-text-xs tw-text-muted">{{ day }}</h3>
           <TransitionGroup tag="ol" name="items" class="tw-relative tw-mt-2">
@@ -143,14 +146,7 @@ const smallChange = ({ changes }: Version) =>
   border: 1px solid transparent;
   border-radius: 12px;
   text-align: left;
-  transition:
-    background-color 0.3s ease-in-out,
-    border-color 0.3s ease-in-out;
-}
-
-.opener:hover,
-.opener[aria-current="true"] {
-  background: var(--raised);
+  transition: border-color 0.3s ease-in-out;
 }
 
 .opener[aria-current="true"] {

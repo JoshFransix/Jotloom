@@ -53,6 +53,7 @@
       </div>
       <template v-else>
         <TransitionGroup
+          v-glide="{ items: '.card', active: '.card.open' }"
           tag="div"
           name="items"
           class="tw-relative tw-grid tw-grid-cols-1 tw-gap-2"
@@ -192,6 +193,11 @@ kbd {
   overflow-y: auto;
 }
 
+/* Cards are not see-through, so here the bubble lies on top. */
+.scroller :deep(.bubble) {
+  z-index: 1;
+}
+
 .menu,
 .add {
   display: none;
@@ -214,6 +220,10 @@ kbd {
 
   .scroller {
     padding-bottom: 96px;
+  }
+
+  .scroller :deep(.bubble) {
+    display: none;
   }
 }
 

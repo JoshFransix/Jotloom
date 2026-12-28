@@ -3,6 +3,7 @@
     <template #activator="{ props: activator }">
       <v-btn
         v-bind="activator"
+        class="role"
         append-icon="mdi-chevron-down"
         size="small"
         rounded="lg"
@@ -13,7 +14,14 @@
         {{ current.title }}
       </v-btn>
     </template>
-    <v-list bg-color="menu" density="compact" rounded="lg" width="250">
+    <v-list
+      v-glide
+      nav
+      bg-color="menu"
+      density="compact"
+      rounded="lg"
+      width="250"
+    >
       <v-list-item
         v-for="option in options"
         :key="option.role"
@@ -51,7 +59,7 @@ const options: {
   {
     role: "editor",
     title: "Can edit",
-    detail: "Write, and see the history",
+    detail: "Write in the note",
     icon: "mdi-pencil",
   },
   {
@@ -69,3 +77,10 @@ function choose(role: InvitedRole) {
   if (role !== props.role) emit("change", role);
 }
 </script>
+
+<style scoped>
+.role {
+  padding: 0 8px;
+  letter-spacing: normal;
+}
+</style>

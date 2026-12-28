@@ -24,7 +24,7 @@
             <v-icon end size="18">mdi-chevron-down</v-icon>
           </v-btn>
         </template>
-        <v-list bg-color="menu" density="compact" max-height="320">
+        <v-list v-glide nav bg-color="menu" density="compact" max-height="320">
           <v-list-item
             title="No folder"
             :active="!folder"
@@ -406,7 +406,7 @@ function toggleDictation() {
 .peer {
   margin-left: -8px;
   border: 2px solid var(--page);
-  color: #0f172a;
+  color: #0f172a !important;
   font-size: 13px;
 }
 

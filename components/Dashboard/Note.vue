@@ -73,14 +73,7 @@ const preview = computed(
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
-  transition:
-    background-color 0.3s ease-in-out,
-    border-color 0.3s ease-in-out;
-}
-
-.card:hover,
-.card.open {
-  background: var(--raised);
+  transition: border-color 0.3s ease-in-out;
 }
 
 .card.open {

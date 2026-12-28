@@ -1,5 +1,6 @@
 <template>
   <nav
+    v-glide
     aria-label="Notes"
     class="tw-flex tw-flex-col tw-overflow-y-auto tw-pb-4"
   >
@@ -80,7 +81,7 @@
                   @keydown.stop
                 />
               </template>
-              <v-list bg-color="menu" density="compact">
+              <v-list v-glide nav bg-color="menu" density="compact">
                 <v-list-item
                   prepend-icon="mdi-pencil"
                   title="Change"

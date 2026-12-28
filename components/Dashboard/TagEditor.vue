@@ -40,6 +40,7 @@
       <Transition name="rise">
         <ul
           v-show="known.length"
+          v-glide="{ active: 'li[aria-selected=true]' }"
           id="known-tags"
           role="listbox"
           aria-label="Your tags"
@@ -142,6 +143,7 @@ function finish() {
 <style scoped>
 input {
   height: 26px;
+  border-style: solid;
   outline: none;
 }
 
@@ -169,7 +171,6 @@ input {
 }
 
 .known li[aria-selected="true"] {
-  background: var(--page);
   color: var(--accent);
 }
 
